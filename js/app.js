@@ -1,0 +1,233 @@
+/* Plot Alumni CPNS — logika utama. Data instansi didaftarkan lewat CPNS.register() dari js/instansi/*.js */
+const CPNS = { data: [], register(d) { this.data.push(d); } };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+const nf = n => n.toLocaleString('id-ID');
+const JALUR = { umum: 'Umum', cumlaude: 'Cum Laude', disabilitas: 'Disabilitas', papua: 'Putra/Putri Papua' };
+const JREV = Object.fromEntries(Object.entries(JALUR).map(([k, v]) => [v, k]));
+const JENJANG = ['D-III', 'D-IV', 'S-1', 'S-2', 'S-3', 'PROFESI', 'SPESIALIS', 'SUBSPESIALIS'];
+const COLS = ['inst', 'jabatan', 'kual', 'place', 'jalur'];
+const KEY = 'cpns-alumni-v2';
+let S = { rows: [] }, ALL = [], BY = {}, F = { q: '', inst: '', jenis: '', jenjang: '', jalur: '', limit: 50 };
+try { S = JSON.parse(localStorage.getItem(KEY)) || S; } catch (e) {}
+if (!Array.isArray(S.rows)) S = { rows: [] };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------- muat data instansi ---------- */
+function load(i = 0) {
+  if (i >= INSTANSI_FILES.length) return init();
+  const s = document.createElement('script');
+  s.src = `js/instansi/${INSTANSI_FILES[i]}.js`;
+  s.onload = () => load(i + 1);
+  s.onerror = () => { console.warn('Gagal memuat', INSTANSI_FILES[i]); load(i + 1); };
+  document.head.append(s);
+}
+function init() {
+  CPNS.data.forEach(d => d.formasi.forEach(f => {
+    f.key = d.meta.id + ':' + f.id; f.inst = d.meta;
+    f.total = Object.values(f.kuota).reduce((a, b) => a + b, 0);
+    f.place = [f.satker, f.unit].filter(Boolean).join(' › ') + (f.provinsi ? ` (${f.provinsi})` : '');
+    f.qs = new Set(f.kualifikasi.map(q => q.p));
+    f.hay = norm([f.jabatan, f.place, [...f.qs].join(' ')].join(' '));
+    ALL.push(f); BY[f.key] = f;
+  }));
+  const opt = (id, arr) => $(id).insertAdjacentHTML('beforeend', arr.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''));
+  opt('#finst', CPNS.data.map(d => [d.meta.id, d.meta.singkatan]));
+  opt('#fjenis', [...new Set(ALL.map(f => f.jenis))].map(j => [j, j]));
+  opt('#fjenjang', JENJANG.map(j => [j, j]));
+  opt('#fjalur', Object.entries(JALUR));
+  S.rows.forEach(r => { if (r.key && !BY[r.key]) r.key = ''; });
+  renderAll();
+}
+
+/* ---------- pilihan bertingkat (cascading) ---------- */
+// Kandidat formasi yang cocok dengan semua kolom terisi, kecuali kolom `skip`.
+function cands(r, skip) {
+  return ALL.filter(f => (skip === 'inst' || !r.inst || f.inst.singkatan === r.inst) &&
+    (skip === 'jabatan' || !r.jabatan || f.jabatan === r.jabatan) &&
+    (skip === 'kual' || !r.kual || f.qs.has(r.kual)) &&
+    (skip === 'place' || !r.place || f.place === r.place) &&
+    (skip === 'jalur' || !r.jalur || f.kuota[JREV[r.jalur]] > 0));
+}
+function opts(r, col) {
+  const s = new Set();
+  for (const f of cands(r, col)) {
+    if (col === 'inst') s.add(f.inst.singkatan);
+    else if (col === 'jabatan') s.add(f.jabatan);
+    else if (col === 'place') s.add(f.place);
+    else if (col === 'kual') f.qs.forEach(x => s.add(x));
+    else Object.keys(f.kuota).forEach(j => s.add(JALUR[j]));
+  }
+  return [...s].sort();
+}
+// Isi otomatis kolom yang hanya punya satu pilihan, lalu tentukan formasi final.
+function fill(r) {
+  for (let i = 0; i < 3; i++) for (const c of COLS) if (!r[c]) { const o = opts(r, c); if (o.length === 1) r[c] = o[0]; }
+  const c = cands(r, ''), need = COLS.filter(k => k !== 'kual' || c.some(f => f.qs.size));
+  r.n = c.length; r.key = need.every(k => r[k]) && c.length ? c[0].key : '';
+}
+function status(r) {
+  const f = BY[r.key];
+  if (!f) return `<span class="muted">${r.n === undefined ? 'Pilih instansi / jabatan / prodi…' : nf(r.n) + ' formasi tersisa — lanjutkan memilih'}</span>`;
+  const k = f.kuota[JREV[r.jalur]] || 0, c = S.rows.filter(x => x.key === r.key && x.jalur === r.jalur).length;
+  const q = f.kualifikasi.find(q => q.p === r.kual);
+  return `<span class="${c > k ? 'bad' : 'ok'}">${c > k ? '⚠️ Melebihi kuota' : '✓ Terplot'} (kuota ${k}, alumni ${c})</span><br><span class="muted">No. ${f.id} · hal. ${f.hal}${q && q.s ? ' · syarat: ' + esc(q.s) : ''}</span>`;
+}
+
+/* ---------- tabel alumni (beranda) ---------- */
+const rowHtml = r => `<tr data-id="${r.id}"><td><input data-c="nama" value="${esc(r.nama)}"></td>` +
+  COLS.map(c => `<td><input data-c="${c}" list="dl" autocomplete="off" placeholder="ketik / pilih" value="${esc(r[c] || '')}"></td>`).join('') +
+  `<td class="st">${status(r)}</td><td><button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`;
+function renderTable() {
+  $('#tb').innerHTML = S.rows.map(rowHtml).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
+}
+const rowOf = el => S.rows.find(x => x.id === el.closest('tr').dataset.id);
+function syncAll() {
+  $$('#tb tr[data-id]').forEach(tr => {
+    const r = S.rows.find(x => x.id === tr.dataset.id); if (!r) return;
+    tr.querySelectorAll('input[data-c]').forEach(i => { if (i !== document.activeElement) i.value = r[i.dataset.c] || ''; });
+    tr.querySelector('.st').innerHTML = status(r);
+  });
+  stats(); renderRekap(); renderList();
+}
+function suggest(inp) {
+  const r = rowOf(inp), t = norm(inp.value).split(' ').filter(Boolean);
+  $('#dl').innerHTML = opts(r, inp.dataset.c).filter(o => { const n = norm(o); return t.every(w => n.includes(w)); })
+    .slice(0, 80).map(o => `<option value="${esc(o)}">`).join('');
+}
+function stats() {
+  const q = ALL.reduce((s, f) => s + f.total, 0);
+  $('#stat').textContent = `${CPNS.data.length} instansi · ${nf(ALL.length)} formasi · ${nf(q)} kuota · ${S.rows.length} alumni (${S.rows.filter(r => r.key).length} terplot)`;
+}
+
+/* ---------- rekap ---------- */
+function renderRekap() {
+  const g = {};
+  S.rows.filter(r => BY[r.key]).forEach(r => (g[r.key] = g[r.key] || []).push(r));
+  const rows = Object.entries(g).map(([k, rs]) => {
+    const f = BY[k];
+    const bad = Object.keys(JALUR).some(j => rs.filter(r => r.jalur === JALUR[j]).length > (f.kuota[j] || 0));
+    return `<tr><td><b>${esc(f.jabatan)}</b><br><span class="muted">${esc(f.inst.singkatan)} · No. ${f.id}</span></td><td>${esc(f.place)}</td>
+    <td>${rs.map(r => `${esc(r.nama)} <span class="muted">(${esc(r.jalur)}${r.kual ? ', ' + esc(r.kual) : ''})</span>`).join('<br>')}</td>
+    <td>${Object.entries(f.kuota).map(([j, n]) => `${JALUR[j]}: ${n}`).join('<br>')}</td>
+    <td class="${bad ? 'bad' : 'ok'}">${bad ? '⚠️ Melebihi kuota' : '✓ Dalam kuota'}</td></tr>`;
+  });
+  const un = S.rows.filter(r => !BY[r.key]);
+  $('#rkp').innerHTML = (rows.length ? `<div class="tw"><table><tr><th>Formasi</th><th>Penempatan</th><th>Alumni</th><th>Kuota</th><th>Status</th></tr>${rows.join('')}</table></div>` : '<p class="empty">Belum ada alumni yang terplot.</p>') +
+    (un.length ? `<p><b>Belum lengkap (${un.length}):</b> ${un.map(r => esc(r.nama)).join(', ')}</p>` : '');
+}
+
+/* ---------- jelajah formasi ---------- */
+function filtered() {
+  const t = norm(F.q).split(' ').filter(Boolean);
+  return ALL.filter(f => (!F.inst || f.inst.id === F.inst) && (!F.jenis || f.jenis === F.jenis) && (!F.jalur || f.kuota[F.jalur] > 0) &&
+    (!F.jenjang || [...f.qs].some(p => p.toUpperCase().startsWith(F.jenjang + ' '))) && t.every(w => f.hay.includes(w)));
+}
+function card(f) {
+  const P = S.rows.filter(r => r.key === f.key);
+  const chips = Object.entries(f.kuota).map(([j, n]) => { const c = P.filter(r => r.jalur === JALUR[j]).length; return `<span class="chip${c > n ? ' over' : c ? ' used' : ''}">${JALUR[j]} ${c}/${n}</span>`; }).join('');
+  const kq = f.kualifikasi.length
+    ? `<details><summary>Kualifikasi (${f.kualifikasi.length})</summary><ul>${f.kualifikasi.map(q => `<li>${esc(q.p)}${q.s ? ` <em>— ${esc(q.s)}</em>` : ''}</li>`).join('')}</ul></details>`
+    : '<p class="muted">Kualifikasi tidak dirinci di lampiran.</p>';
+  return `<article class="card"><div class="top"><b>${esc(f.jabatan)}</b><span class="badge">${esc(f.jenis)}</span></div>
+  <p class="sub">${esc(f.place)}</p><p class="sub">${esc(f.inst.singkatan)} · No. ${f.id}${f.kode ? ` · kode ${esc(f.kode)}` : ''} · hal. ${f.hal}</p>
+  <div class="chips">${chips}</div>${kq}${P.length ? `<p class="muted">👥 ${P.map(r => esc(r.nama)).join(', ')}</p>` : ''}</article>`;
+}
+function renderList() {
+  const r = filtered();
+  $('#count').textContent = `${nf(r.length)} formasi · ${nf(r.reduce((s, f) => s + f.total, 0))} kuota`;
+  $('#list').innerHTML = r.slice(0, F.limit).map(card).join('') || '<p class="empty">Tidak ada formasi yang cocok.</p>';
+  $('#more').hidden = r.length <= F.limit;
+}
+function renderAll() { stats(); renderTable(); renderRekap(); renderList(); }
+function tab(n) {
+  $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
+  ['alumni', 'rekap', 'formasi'].forEach(t => $('#' + t).hidden = t !== n);
+}
+
+/* ---------- ekspor / impor ---------- */
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+}
+function csv() {
+  const L = [['Nama', 'Instansi', 'Jabatan', 'Kualifikasi', 'Penempatan', 'Jalur', 'Kuota jalur', 'Alumni di formasi ini', 'No. formasi']];
+  S.rows.forEach(r => {
+    const f = BY[r.key];
+    L.push([r.nama, r.inst, r.jabatan, r.kual, r.place, r.jalur, f ? f.kuota[JREV[r.jalur]] || 0 : '', f ? S.rows.filter(x => x.key === r.key && x.jalur === r.jalur).length : '', f ? f.id : '']);
+  });
+  download('rekap-plot-alumni.csv', L.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+}
+
+/* Excel (.xlsx) dibuat di browser dengan SheetJS, dimuat dari cdnjs saat tombol diklik */
+function loadXLSX() {
+  return window.XLSX ? Promise.resolve() : new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = ok; s.onerror = no; document.head.append(s);
+  });
+}
+async function excel() {
+  try { await loadXLSX(); } catch (e) { return alert('Library Excel gagal dimuat (perlu internet). Gunakan Download CSV.'); }
+  const A = [['No', 'Nama', 'Instansi', 'Jabatan', 'Kualifikasi', 'Penempatan', 'Jalur', 'Kuota jalur', 'Alumni di formasi ini', 'No. formasi', 'Halaman PDF', 'Status']];
+  S.rows.forEach((r, i) => {
+    const f = BY[r.key], k = f ? f.kuota[JREV[r.jalur]] || 0 : '', c = f ? S.rows.filter(x => x.key === r.key && x.jalur === r.jalur).length : '';
+    A.push([i + 1, r.nama, r.inst, r.jabatan, r.kual, r.place, r.jalur, k, c, f ? f.id : '', f ? f.hal : '', !f ? 'Belum lengkap' : c > k ? 'Melebihi kuota' : 'Dalam kuota']);
+  });
+  const G = {}; S.rows.filter(r => BY[r.key]).forEach(r => (G[r.key] = G[r.key] || []).push(r));
+  const B = [['Instansi', 'No. formasi', 'Jabatan', 'Penempatan', 'Kuota', 'Alumni terplot', 'Status']];
+  Object.entries(G).forEach(([k, rs]) => {
+    const f = BY[k], bad = Object.keys(JALUR).some(j => rs.filter(r => r.jalur === JALUR[j]).length > (f.kuota[j] || 0));
+    B.push([f.inst.singkatan, f.id, f.jabatan, f.place, Object.entries(f.kuota).map(([j, n]) => `${JALUR[j]}: ${n}`).join('; '), rs.map(r => `${r.nama} (${r.jalur})`).join('; '), bad ? 'Melebihi kuota' : 'Dalam kuota']);
+  });
+  const wb = XLSX.utils.book_new();
+  [['Alumni', A, [5, 24, 16, 36, 34, 44, 16, 10, 12, 12, 10, 16]], ['Rekap Formasi', B, [16, 12, 36, 44, 28, 40, 16]]].forEach(([n, d, w]) => {
+    const ws = XLSX.utils.aoa_to_sheet(d); ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, n);
+  });
+  XLSX.writeFile(wb, 'rekap-plot-alumni.xlsx');
+}
+
+/* ---------- event ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
+  if (t.dataset.tab) return tab(t.dataset.tab);
+  const a = t.dataset.act;
+  if (a === 'del') { const r = rowOf(t); if (confirm(`Hapus ${r.nama}?`)) { S.rows = S.rows.filter(x => x !== r); save(); renderAll(); } }
+  else if (a === 'export') download('alumni-cpns.json', JSON.stringify(S, null, 1), 'application/json');
+  else if (a === 'csv') csv();
+  else if (a === 'xlsx') excel();
+});
+['focusin', 'input'].forEach(ev => document.addEventListener(ev, e => {
+  const i = e.target.closest('input[data-c]'); if (i && i.dataset.c !== 'nama') suggest(i);
+}));
+document.addEventListener('change', e => {
+  const i = e.target.closest('input[data-c]'); if (!i) return;
+  const r = rowOf(i), c = i.dataset.c, v = i.value.trim();
+  if (c === 'nama') r.nama = v;
+  else if (!v) r[c] = '';
+  else if (opts(r, c).includes(v)) r[c] = v;
+  else { r[c] = ''; i.value = ''; i.placeholder = 'pilih dari daftar yang muncul'; }
+  if (c !== 'nama') fill(r);
+  save(); syncAll(); i.value = r[c] || '';
+});
+$('#addf').addEventListener('submit', e => {
+  e.preventDefault();
+  const r = { id: uid(), nama: $('#nn').value.trim() }; fill(r);
+  S.rows.push(r); save(); $('#nn').value = ''; renderAll();
+});
+$('#more').onclick = () => { F.limit += 50; renderList(); };
+[['#fq', 'q'], ['#finst', 'inst'], ['#fjenis', 'jenis'], ['#fjenjang', 'jenjang'], ['#fjalur', 'jalur']].forEach(([s, k]) =>
+  $(s).addEventListener(k === 'q' ? 'input' : 'change', e => { F[k] = e.target.value; F.limit = 50; renderList(); }));
+$('#imp').onchange = e => {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result); if (!Array.isArray(d.rows)) throw 0;
+      if (confirm(`Impor ${d.rows.length} alumni? Data saat ini akan diganti.`)) { S = { rows: d.rows }; S.rows.forEach(r => { if (!BY[r.key]) r.key = ''; }); save(); renderAll(); }
+    } catch (x) { alert('File JSON tidak valid.'); }
+  };
+  rd.readAsText(e.target.files[0]); e.target.value = '';
+};
+load();

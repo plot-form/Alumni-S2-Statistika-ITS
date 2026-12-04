@@ -1,0 +1,38 @@
+# Plot Alumni CPNS 2026
+
+Web statis (tanpa build) untuk memetakan alumni yang akan mendaftar CPNS ke formasi yang tersedia. Cocok untuk GitHub Pages.
+
+## Deploy ke GitHub Pages
+1. Buat repo baru, upload seluruh isi folder ini (index.html, css/, js/, tools/).
+2. Settings → Pages → Source: *Deploy from a branch* → branch `main`, folder `/ (root)`.
+3. Buka `https://<username>.github.io/<nama-repo>/`.
+
+> Beranda berupa tabel alumni: ketik nama, lalu kolom Instansi, Jabatan, Kualifikasi, Penempatan, Jalur diisi dengan memilih dari daftar yang diambil dari file `js/instansi/*.js`. Data alumni disimpan di localStorage browser masing-masing (tidak ikut ke repo). Pakai **Export JSON** / **Import JSON** untuk cadangan atau berbagi antar pengurus.
+
+## Struktur
+```
+index.html
+css/style.css
+js/config.js                  ← daftar instansi yang dimuat
+js/app.js                     ← logika aplikasi (tidak perlu diubah per instansi)
+js/instansi/kemdiktisaintek.js ← data formasi 1 instansi = 1 file
+tools/extract_kemdiktisaintek.py ← skrip ekstraksi PDF → data
+```
+
+## Menambah instansi baru
+1. Buat `js/instansi/<nama>.js`:
+```js
+CPNS.register({
+  meta: { id:'kemenkeu', nama:'Kementerian Keuangan', singkatan:'Kemenkeu', tahun:2026, sumber:'https://…' },
+  formasi: [
+    { id:'1', jabatan:'ANALIS KEUANGAN AHLI PERTAMA', jenis:'Fungsional Non-Dosen',
+      satker:'Sekretariat Jenderal', unit:'Biro Keuangan', kode:'1234', provinsi:'',
+      kualifikasi:[ {p:'S-1 AKUNTANSI'}, {p:'S-1 MANAJEMEN', s:'syarat tambahan (opsional)'} ],
+      kuota:{ umum:2, cumlaude:1, disabilitas:0, papua:0 },   // jalur dengan 0 boleh dihilangkan
+      hal:12 }                                                 // halaman di PDF (opsional)
+  ]
+});
+```
+2. Tambahkan `'kemenkeu'` ke `INSTANSI_FILES` di `js/config.js`.
+
+Catatan: awali `kualifikasi.p` dengan jenjang (`D-III`, `D-IV`, `S-1`, `S-2`, `S-3`, `PROFESI`, `SPESIALIS`, `SUBSPESIALIS`) agar pencocokan prodi bekerja. `id` harus unik per instansi.
