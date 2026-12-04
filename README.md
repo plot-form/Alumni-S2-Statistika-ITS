@@ -35,6 +35,8 @@ js/instansi/bpk.js             ← BPK: 206 baris penempatan, 14 jabatan, total 
 tools/build_data_bpk.py        ← skrip ekstraksi Lampiran 2 BPK langsung dari PDF (pdfplumber); total divalidasi terhadap 952 dan per jabatan/regional terhadap Lampiran 1
 js/instansi/bssn.js            ← BSSN: 1 jabatan (Pengadministrasi Perkantoran, lulusan SMA/MA/SMK), 200 formasi (196 umum + 4 disabilitas); prodi SMA/MA/SMK ada di filter jenjang
 tools/build_data_bssn.py       ← pembangkit data BSSN (diketik manual dari Lampiran I, total divalidasi 200)
+js/instansi/kejagung.js        ← Kejagung: DATA PARSIAL, 94 baris / 175 formasi dari Lampiran Kepmen PANRB 638/2026 (total resmi 1.660: 280 kesehatan + 1.380 teknis); PDF sumber hanya memuat 6 dari 69 halaman
+tools/build_data_kejagung.py   ← pembangkit data Kejagung (scan, diketik manual dari halaman yang ada); tambahkan baris di RAW_B / RAW_C saat PDF lengkap tersedia, lalu jalankan ulang
 ```
 
 ## Menambah instansi baru
