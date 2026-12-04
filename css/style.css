@@ -101,3 +101,13 @@ body.dd-open{overflow:hidden}
 #askdlg button[hidden],#askdlg input[hidden]{display:none}
 #askdlg .ad-ok{background:var(--ac);color:var(--onac,#fff);border-color:var(--ac);font-weight:600}
 #askdlg .ad-danger{background:var(--bad);color:#fff;border-color:var(--bad);font-weight:600}
+
+/* peta sebaran */
+.peta{margin-top:12px}.peta h3{margin:0 0 6px;font-size:1rem}
+.peta svg{width:100%;height:auto;display:block}
+.peta .pv{fill:var(--bg);stroke:var(--bd);stroke-width:.6;stroke-linejoin:round}
+.peta .pv.on{fill:color-mix(in srgb,var(--ac) 14%,var(--card));stroke:var(--ac);stroke-opacity:.5}
+.peta circle{stroke:var(--card);stroke-width:.5}
+.pd-ok{fill:var(--ok);background:var(--ok)}.pd-bad{fill:var(--bad);background:var(--bad)}
+.peta .lg{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin:0 2px 0 6px}
+.pd-pusat{fill:var(--mu);background:var(--mu)}

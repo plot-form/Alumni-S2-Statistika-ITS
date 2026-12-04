@@ -78,3 +78,11 @@ Catatan: awali `kualifikasi.p` dengan jenjang (`D-III`, `D-IV`, `S-1`, `S-2`, `S
 5. Buka web, masukkan kode akses saat diminta (tersimpan di browser tersebut). Data di sheet **Alumni** (dibuat otomatis) dibaca ulang tiap 15 detik.
 
 Jika `Code.gs` diubah, lakukan **Deploy → Manage deployments → Edit → New version**. Jangan ubah header/kolom pertama (`id`) di sheet. Jika dua orang mengedit alumni yang sama bersamaan, perubahan terakhir yang menang.
+
+
+## Peta sebaran formasi (tab Rekap)
+Di bawah tabel Rekap ada peta provinsi Indonesia. Satu dot = satu formasi yang sudah terisi alumni (hijau = dalam kuota, merah = melebihi kuota); dot diletakkan di dalam provinsinya dan menampilkan detail saat kursor diarahkan.
+- Provinsi sebuah formasi ditentukan oleh `js/wilayah.js` dengan urutan: (1) kolom `provinsi` bila ada; (2) nama kabupaten/kota di teks penempatan (misalnya "PUSKESMAS OKA KAB. FLORES TIMUR") lewat tabel `js/kabupaten.js`; (3) nama provinsi, singkatan Polda, atau nama kota/kampus/rumah sakit/taman nasional/DAS di teks; (4) unit kantor pusat (sekretariat, biro, direktorat, deputi, dst.) yang tidak menyebut daerah **diasumsikan di Jakarta** dan ditandai dot abu-abu. Formasi yang lokasinya tetap tidak bisa ditentukan tidak tampil di peta, hanya dihitung di keterangan di bawahnya.
+- Jika ada nama unit baru yang belum terpetakan, tambahkan kata kuncinya ke `KOTA` / `KOTA_EXTRA` di `js/wilayah.js`.
+- `js/kabupaten.js` dibuat oleh `tools/build_kabupaten.py` dari GeoJSON kabupaten 38 provinsi (sumber yang sama).
+- `js/peta.js` dibuat otomatis oleh `tools/build_peta.py` dari GeoJSON 38 provinsi (github.com/ardian28/GeoJson-Indonesia-38-Provinsi): `python tools/build_peta.py provinsi.json`.

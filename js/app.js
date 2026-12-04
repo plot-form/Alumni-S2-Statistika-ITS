@@ -378,6 +378,42 @@ function renderRekap() {
   const un = S.rows.filter(r => !BY[r.key]);
   $('#rkp').innerHTML = (rows.length ? `<div class="tw"><table><tr><th>Formasi</th><th>Penempatan</th><th>Alumni</th><th>Kuota</th><th>Status</th></tr>${rows.join('')}</table></div>` : '<p class="empty">Belum ada alumni yang terplot.</p>') +
     (un.length ? `<p><b>Belum lengkap (${un.length}):</b> ${un.map(r => esc(r.nama)).join(', ')}</p>` : '');
+  renderPeta();
+}
+
+/* ---------- peta sebaran: satu dot = satu formasi yang sudah terisi alumni, diletakkan di dalam provinsinya ---------- */
+function renderPeta() {
+  const el = $('#peta'); if (!el) return;
+  const ents = rekapEntries().slice().sort((a, b) => a[0] < b[0] ? -1 : 1);   // urutan tetap supaya dot tidak berpindah-pindah
+  const by = new Map(), pusat = [];
+  ents.forEach(e => {
+    const f = BY[e[0]], p = WILAYAH(f);
+    const bad = Object.keys(JALUR).some(j => dn(e[1].filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0));
+    const it = { f, bad, rs: e[1], pst: WILAYAH.pusat(f) };
+    if (p) (by.get(p) || by.set(p, []).get(p)).push(it); else pusat.push(it);
+  });
+  if (!ents.length) { el.innerHTML = ''; return; }
+  const dot = (p, it, i) => {
+    const n = p.p.length, r = Math.max(2.6, Math.min(5, p.r * 1.35));
+    let x, y;
+    if (i < n) { x = p.p[i][0]; y = p.p[i][1]; }
+    else { const k = i - n + 1, a = k * 2.39996, d = r * 1.9 * Math.sqrt(k); x = p.c[0] + Math.cos(a) * d; y = p.c[1] + Math.sin(a) * d; }   // titik habis → gugus melingkar di tengah provinsi
+    const tip = `${it.f.jabatan} — ${it.f.inst.singkatan} No. ${it.f.id}\n${[...new Set(it.rs.map(r => r.nama))].join(', ')}\n${it.bad ? '⚠️ Melebihi kuota' : '✓ Dalam kuota'}${it.pst ? '\nUnit pusat — lokasi diasumsikan di Jakarta' : ''}`;
+    return `<circle cx="${x}" cy="${y}" r="${r}" class="${it.bad ? 'pd-bad' : it.pst ? 'pd-pusat' : 'pd-ok'}"><title>${esc(tip)}</title></circle>`;
+  };
+  const paths = PETA.prov.map(p => {
+    const L = by.get(p.n) || [], nal = new Set(L.flatMap(it => it.rs.map(pn))).size;
+    return `<path d="${p.d}" class="${L.length ? 'pv on' : 'pv'}"><title>${esc(p.n)}${L.length ? ` — ${L.length} formasi terisi, ${nal} alumni` : ''}</title></path>`;
+  }).join('');
+  const dots = PETA.prov.map(p => (by.get(p.n) || []).map((it, i) => dot(p, it, i)).join('')).join('');
+  const rank = [...by].map(([n, L]) => [n, L.length]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const nalPusat = new Set(pusat.flatMap(it => it.rs.map(pn))).size;
+const nPst = [...by.values()].reduce((s, L) => s + L.filter(it => it.pst).length, 0);
+  el.innerHTML = `<div class="card peta"><h3>Peta sebaran formasi terisi</h3>
+    <svg viewBox="0 0 ${PETA.w} ${PETA.h}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${dots}</svg>
+    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta) · satu dot = satu formasi yang terisi (arahkan kursor ke dot untuk melihat detail)</p>
+    <p class="muted"><b>${nf(ents.length - pusat.length)} formasi</b> di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}: ${rank.map(([n, c]) => `${esc(n)} (${c})`).join(' · ') || '—'}</p>
+    ${pusat.length ? `<p class="muted">${nf(pusat.length)} formasi (${nalPusat} alumni) tidak tampil di peta karena lokasinya belum tercantum di data.</p>` : ''}</div>`;
 }
 
 /* ---------- jelajah formasi ---------- */
