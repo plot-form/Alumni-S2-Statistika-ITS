@@ -49,8 +49,19 @@ function init() {
   opt('#fjenjang', JENJANG.map(j => [j, j]));
   opt('#fjalur', Object.entries(JALUR));
   S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; });
+  renderLogos();
   renderAll();
   pull(true); if (API) setInterval(pull, 15000);
+}
+
+// Logo semua instansi (1 baris, rata tengah). File logo: img/logo/<id>.png (atau .svg); jika belum ada, tampil singkatan.
+function renderLogos() {
+  const box = $('#logos'); if (!box) return;
+  box.innerHTML = CPNS.data.map(d => `<span class=\"lg\" title=\"${esc(d.meta.nama)}\"><img src=\"img/logo/${esc(d.meta.id)}.png\" alt=\"${esc(d.meta.singkatan)}\" data-s=\"${esc(d.meta.singkatan)}\"></span>`).join('');
+  $$('#logos img').forEach(im => im.addEventListener('error', () => {
+    if (!im.dataset.svg) { im.dataset.svg = 1; im.src = im.src.replace(/\.png$/, '.svg'); }
+    else im.replaceWith(Object.assign(document.createElement('b'), { textContent: im.dataset.s }));
+  }));
 }
 
 // Samakan nama instansi pada data lama (mis. 'Kemenag') dengan singkatan terkini ('KEMENAG').
