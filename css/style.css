@@ -111,3 +111,8 @@ body.dd-open{overflow:hidden}
 .pd-ok{fill:var(--ok);background:var(--ok)}.pd-bad{fill:var(--bad);background:var(--bad)}
 .peta .lg{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin:0 2px 0 6px}
 .pd-pusat{fill:var(--mu);background:var(--mu)}
+
+/* baris terkunci (Daftar Alumni): hanya baca sampai ✏️ diklik */
+#tb tr.lk input,#tb tr.lk input[readonly]{background:transparent;border-color:transparent;cursor:default;box-shadow:none}
+#tb tr.lk td:not(.act):not(.st){opacity:.9}
+#tb .act button.ok{color:#15803d;border-color:#86efac}

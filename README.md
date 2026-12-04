@@ -9,6 +9,9 @@ Web statis (tanpa build) untuk memetakan alumni yang akan mendaftar CPNS ke form
 
 > Beranda berupa tabel alumni: ketik nama, lalu kolom Instansi, Jabatan, Kualifikasi, Penempatan, Jalur diisi dengan memilih dari daftar yang diambil dari file `js/instansi/*.js`. Satu alumni bisa punya beberapa pilihan formasi: klik **＋** di barisnya (atau ketik nama yang sama lagi) dan pilihan baru muncul di bawah namanya sebagai "Pilihan 2, 3, …". Alumni dikenali dari **nama** (huruf besar/kecil diabaikan), jadi dua orang bernama sama akan dianggap satu orang. Kuota dihitung per alumni unik, bukan per baris. Data alumni disimpan di localStorage browser masing-masing (tidak ikut ke repo); untuk berbagi antar pengurus dan cadangan, pakai Google Sheet (lihat bagian Multi-user). Unduh Excel/CSV lewat tab Rekap.
 
+## Kunci baris (anti salah klik)
+Baris alumni yang sudah terplot lengkap otomatis **terkunci** (hanya baca, tampak polos tanpa kotak). Untuk mengubah: klik **✏️** di kolom aksi atau **klik ganda** pada baris; setelah selesai klik **✓** untuk mengunci lagi. Baris baru atau yang belum lengkap selalu terbuka. Hapus (✕) tetap meminta konfirmasi. Status kunci hanya di layar (tidak disimpan), jadi setelah reload semua baris lengkap terkunci lagi. Logika di `js/app.js` (`OPENED`, `isLocked`).
+
 ## Navigasi halaman (URL)
 | URL | Halaman |
 |---|---|

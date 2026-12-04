@@ -130,10 +130,14 @@ function status(r) {
 
 /* ---------- tabel alumni (beranda) ---------- */
 const BADIDS = new Set();   // id baris yang konflik (diberi warna merah); diisi oleh renderWarn()
-const rowHtml = (r, i = 0, n = 1) => { const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
-  (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}">${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + `</td>` +
-  COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
-  `<td class="st">${status(r)}</td><td class="act"><button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini">＋</button> <button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`; };
+/* Kunci baris: baris yang sudah terplot lengkap dikunci (hanya baca) supaya tidak berubah karena salah klik.
+   Klik ✏️ (atau klik ganda pada baris) untuk membuka kunci, ✓ untuk mengunci lagi. Baris baru / belum lengkap selalu terbuka. */
+const OPENED = new Set();
+const isLocked = r => !!r.key && !OPENED.has(r.id);
+const rowHtml = (r, i = 0, n = 1) => { const lk = isLocked(r); const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf', lk && 'lk'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
+  (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}"${lk ? ' readonly' : ''}>${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + `</td>` +
+  COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() || lk ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
+  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Buka kunci untuk mengedit baris ini">✏️</button>' : r.key ? '<button data-act="done" class="ok" title="Selesai, kunci baris ini lagi">✓</button>' : ''} <button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini">＋</button> <button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`; };
 function renderTable() {
   $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
 }
@@ -263,7 +267,7 @@ const ddEnter = () => {   // Enter: pilih baris yang disorot, atau pilihan perta
   if (li) ddPick(D.items[+li.dataset.i]);
 };
 $('#dd-q').addEventListener('keydown', e => { if (e.key === 'Escape') ddClose(); else if (e.key === 'Enter') { e.preventDefault(); ddEnter(); } else if (e.key === 'ArrowDown') { e.preventDefault(); ddMove(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); ddMove(-1); } });
-const isSel = e => { const i = e.target.closest && e.target.closest('input[data-c]'); return i && i.dataset.c !== 'nama' ? i : null; };
+const isSel = e => { const i = e.target.closest && e.target.closest('input[data-c]'); return i && i.dataset.c !== 'nama' && !i.closest('tr.lk') ? i : null; };
 document.addEventListener('focusin', e => { const i = isSel(e); if (i && !MOB()) ddOpen(i); });
 document.addEventListener('click', e => {
   const i = isSel(e);
@@ -635,6 +639,8 @@ document.addEventListener('click', async e => {
   if (t.dataset.tab) return tab(t.dataset.tab);
   const a = t.dataset.act;
   if (a === 'add') { const b = rowOf(t), r = { id: uid(), nama: b.nama }; fill(r); S.rows.push(r); save(); push(r); renderAll(); const el = $(`#tb tr[data-id="${r.id}"] input[data-c=inst]`); if (el) el.focus(); }
+  else if (a === 'edit') { const r = rowOf(t); OPENED.add(r.id); renderTable(); const el = $(`#tb tr[data-id="${r.id}"] input[data-c=inst]`); if (el) el.focus(); }
+  else if (a === 'done') { const r = rowOf(t); if (document.activeElement) document.activeElement.blur(); OPENED.delete(r.id); renderTable(); }
   else if (a === 'del') {
     const r = rowOf(t), g = grp(r), n = g.indexOf(r) + 1;
     const yes = await ask(g.length > 1
@@ -644,6 +650,11 @@ document.addEventListener('click', async e => {
   }
   else if (a === 'csv') csv();
   else if (a === 'xlsx') excel();
+});
+document.addEventListener('dblclick', e => {   // klik ganda pada baris terkunci = buka kunci
+  const tr = e.target.closest && e.target.closest('#tb tr.lk'); if (!tr || e.target.closest('button')) return;
+  const r = S.rows.find(x => x.id === tr.dataset.id); if (!r) return;
+  OPENED.add(r.id); renderTable();
 });
 document.addEventListener('change', e => {
   const i = e.target.closest('input[data-c]'); if (!i) return;
