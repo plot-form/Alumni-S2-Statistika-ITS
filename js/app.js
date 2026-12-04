@@ -57,7 +57,7 @@ function init() {
 // Logo semua instansi (1 baris, rata tengah). File logo: img/logo/<id>.png (atau .svg); jika belum ada, tampil singkatan.
 function renderLogos() {
   const box = $('#logos'); if (!box) return;
-  box.innerHTML = CPNS.data.map(d => `<span class=\"lg\" title=\"${esc(d.meta.nama)}\"><img src=\"img/logo/${esc(d.meta.id)}.png\" alt=\"${esc(d.meta.singkatan)}\" data-s=\"${esc(d.meta.singkatan)}\"></span>`).join('');
+  box.innerHTML = CPNS.data.map(d => `<button type=\"button\" class=\"lg\" data-inst=\"${esc(d.meta.id)}\" title=\"Lihat formasi ${esc(d.meta.nama)}\" aria-label=\"Lihat formasi ${esc(d.meta.singkatan)}\"><img src=\"img/logo/${esc(d.meta.id)}.png\" alt=\"${esc(d.meta.singkatan)}\" data-s=\"${esc(d.meta.singkatan)}\"></button>`).join('');
   $$('#logos img').forEach(im => im.addEventListener('error', () => {
     if (!im.dataset.svg) { im.dataset.svg = 1; im.src = im.src.replace(/\.png$/, '.svg'); }
     else im.replaceWith(Object.assign(document.createElement('b'), { textContent: im.dataset.s }));
@@ -196,6 +196,13 @@ function renderList() {
   $('#more').hidden = r.length <= F.limit;
 }
 function renderAll() { stats(); renderTable(); renderRekap(); renderList(); }
+// Klik logo instansi -> buka tab Jelajah Formasi dengan filter instansi terpilih.
+function gotoInstansi(id) {
+  F.inst = id; F.limit = 50;
+  $('#finst').value = id;
+  tab('formasi'); renderList();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 function tab(n) {
   $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
   ['alumni', 'rekap', 'formasi'].forEach(t => $('#' + t).hidden = t !== n);
@@ -288,6 +295,7 @@ async function pull(first) {
 
 /* ---------- event ---------- */
 document.addEventListener('click', e => {
+  const lg = e.target.closest('#logos [data-inst]'); if (lg) return gotoInstansi(lg.dataset.inst);
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
   if (t.dataset.tab) return tab(t.dataset.tab);
   const a = t.dataset.act;
