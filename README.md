@@ -61,6 +61,8 @@ js/instansi/kemendikdasmen.js  ← KEMENDIKDASMEN: 1.165 baris, total 3.187 form
 tools/build_data_kemendikdasmen.py ← skrip ekstraksi Lampiran I dari teks PDF; jalankan: python3 tools/build_data_kemendikdasmen.py <teks.txt> --tulis; total divalidasi terhadap 3.187/64, SNT 1.460, guru 1.154, UUP/UPT 1.727
 js/instansi/kemenkop.js         ← KEMENKOP: 240 baris penempatan, 33 jabatan, total 986 formasi (936 umum + 10 lulusan terbaik/cum laude + 20 disabilitas + 20 Papua); kuota tiap jalur sudah dirinci per baris di Lampiran I; unit ditulis "Satker › Unit – Subunit" (Deputi/Sekretariat Kementerian/Inspektorat)
 tools/build_data_kemenkop.py   ← skrip ekstraksi Lampiran I Kemenkop langsung dari PDF (pdfplumber); jalankan: python3 tools/build_data_kemenkop.py <pdf>; total divalidasi terhadap 986 (936/10/20/20) dan per jabatan terhadap Tabel 1; tata letak kolom tiap halaman dibaca otomatis (hal. 53 berbeda)
+js/instansi/kemendukbangga.js   ← KEMENDUKBANGGA/BKKBN: 135 baris penempatan, 15 jabatan, 35 lokasi (Pusat, 29 Perwakilan Provinsi, 6 UPT Balai Diklat), total 1.049 formasi (966 umum + 21 disabilitas + 52 cum laude + 10 Papua; 938 JF Penyuluh KB/PLKB + 111 non-PKB/PLKB & pelaksana); kualifikasi per lokasi & jabatan dari Lampiran I; kolom `provinsi` diisi per lokasi
+tools/build_data_kemendukbangga.py ← skrip ekstraksi Lampiran II (kuota) & Lampiran I (kualifikasi) langsung dari PDF (pdfplumber); jalankan: python3 tools/build_data_kemendukbangga.py <pdf>; total divalidasi terhadap 1.049 (966/21/52/10) dan setiap baris kuota harus punya kualifikasi
 ```
 
 ## Menambah instansi baru
