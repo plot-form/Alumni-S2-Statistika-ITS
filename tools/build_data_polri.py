@@ -50,7 +50,7 @@ for r in R:
       'satker':r['unit'],'unit':'','kualifikasi':quals,'kuota':k,'hal':r['hal']})
 print('kualifikasi tanpa jenjang:',bad[:15],len(bad))
 print(Counter(f['jenis'] for f in out)); print(Counter(f['jabatan'] for f in out).most_common(12))
-meta=dict(id='polri',nama='Kepolisian Negara Republik Indonesia',singkatan='Polri',tahun=2026,
+meta=dict(id='polri',nama='Kepolisian Negara Republik Indonesia',singkatan='POLRI',tahun=2026,
  nomorPengumuman='Peng/33/XI/KEP./2026',
  sumber='https://penerimaan.polri.go.id',
  catatan='Data diekstrak dari Lampiran A Pengumuman Kapolri No. Peng/33/XI/KEP./2026 tanggal 27 November 2026 (formasi jabatan ASN Polri, 605 formasi). Unit penempatan ditulis sesuai lampiran (singkatan satker Polri). Lokasi SKB di Lampiran C.')

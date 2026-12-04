@@ -4,7 +4,7 @@
  * Skema formasi: lihat README.md bagian "Menambah instansi baru".
  * ================================================================ */
 CPNS.register({
- meta: {"id": "polri", "nama": "Kepolisian Negara Republik Indonesia", "singkatan": "Polri", "tahun": 2026, "nomorPengumuman": "Peng/33/XI/KEP./2026", "sumber": "https://penerimaan.polri.go.id", "catatan": "Data diekstrak dari Lampiran A Pengumuman Kapolri No. Peng/33/XI/KEP./2026 tanggal 27 November 2026 (formasi jabatan ASN Polri, 605 formasi). Unit penempatan ditulis sesuai lampiran (singkatan satker Polri). Lokasi SKB di Lampiran C."},
+ meta: {"id": "polri", "nama": "Kepolisian Negara Republik Indonesia", "singkatan": "POLRI", "tahun": 2026, "nomorPengumuman": "Peng/33/XI/KEP./2026", "sumber": "https://penerimaan.polri.go.id", "catatan": "Data diekstrak dari Lampiran A Pengumuman Kapolri No. Peng/33/XI/KEP./2026 tanggal 27 November 2026 (formasi jabatan ASN Polri, 605 formasi). Unit penempatan ditulis sesuai lampiran (singkatan satker Polri). Lokasi SKB di Lampiran C."},
  formasi: [
   {"id":"1","jabatan":"APOTEKER AHLI PERTAMA","jenis":"Fungsional","satker":"BIDDOKKES POLDA ACEH","unit":"","kualifikasi":[{"p":"PROFESI APOTEKER"}],"kuota":{"umum":1},"hal":11},
   {"id":"2","jabatan":"DOKTER AHLI PERTAMA","jenis":"Fungsional","satker":"BIDDOKKES POLDA ACEH","unit":"","kualifikasi":[{"p":"PROFESI DOKTER"}],"kuota":{"umum":1},"hal":11},

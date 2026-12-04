@@ -1,4 +1,4 @@
-# Plot Alumni CPNS 2026
+# Plot Alumni ITS CPNS 2026
 
 Web statis (tanpa build) untuk memetakan alumni yang akan mendaftar CPNS ke formasi yang tersedia. Cocok untuk GitHub Pages.
 
@@ -27,7 +27,7 @@ tools/build_data_polri.py      ← skrip ekstraksi Lampiran A Polri (item 1-5 & 
 1. Buat `js/instansi/<nama>.js`:
 ```js
 CPNS.register({
-  meta: { id:'kemenkeu', nama:'Kementerian Keuangan', singkatan:'Kemenkeu', tahun:2026, sumber:'https://…' },
+  meta: { id:'kemenkeu', nama:'Kementerian Keuangan', singkatan:'KEMENKEU', tahun:2026, sumber:'https://…' },
   formasi: [
     { id:'1', jabatan:'ANALIS KEUANGAN AHLI PERTAMA', jenis:'Fungsional Non-Dosen',
       satker:'Sekretariat Jenderal', unit:'Biro Keuangan', kode:'1234', provinsi:'',

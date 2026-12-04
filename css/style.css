@@ -29,3 +29,10 @@ dialog label{display:flex;flex-direction:column;gap:3px;margin:8px 0}dialog menu
 .addf{display:flex;gap:8px}.addf input{flex:1}
 #tbl{min-width:1100px}#tbl td{padding:4px}#tbl input{width:100%;min-width:150px}
 #tbl td:first-child input{min-width:130px;font-weight:600}.st{min-width:170px}
+@media(min-width:1100px){
+header,main{max-width:none;padding:12px 24px}
+#tbl{min-width:0;table-layout:fixed}
+#tbl input{min-width:0;text-overflow:ellipsis}#tbl td:first-child input{min-width:0}.st{min-width:0}
+#tbl th:nth-child(1){width:12%}#tbl th:nth-child(2){width:9%}#tbl th:nth-child(3){width:16%}#tbl th:nth-child(4){width:17%}
+#tbl th:nth-child(5){width:19%}#tbl th:nth-child(6){width:8%}#tbl th:nth-child(7){width:15%}#tbl th:nth-child(8){width:4%}
+}

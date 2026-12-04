@@ -14,7 +14,7 @@ for r in R:
     k={a:r[a] for a in ('umum','disabilitas','papua') if r[a]}
     out.append({'id':str(r['no']),'jabatan':r['jabatan'],'jenis':'Dosen','satker':parts[1],
         'unit':' › '.join(parts[2:]),'kualifikasi':quals,'kuota':k,'hal':r['hal']})
-meta=dict(id='kemenag',nama='Kementerian Agama',singkatan='Kemenag',tahun=2026,
+meta=dict(id='kemenag',nama='Kementerian Agama',singkatan='KEMENAG',tahun=2026,
   nomorPengumuman='1/SJ/KP.00.1/Peng/11/2026',
   catatan='Data diekstrak dari Lampiran II Pengumuman Seleksi CPNS Kementerian Agama TA 2026 (tanggal 27 November 2026): rincian formasi Dosen Asisten Ahli dan Dosen Lektor di PTKN. Jalur: Umum, Penyandang Disabilitas, Putra/Putri Papua.')
 js=['/* ================================================================',

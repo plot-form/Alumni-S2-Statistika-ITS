@@ -38,9 +38,16 @@ function init() {
   opt('#fjenis', [...new Set(ALL.map(f => f.jenis))].map(j => [j, j]));
   opt('#fjenjang', JENJANG.map(j => [j, j]));
   opt('#fjalur', Object.entries(JALUR));
-  S.rows.forEach(r => { if (r.key && !BY[r.key]) r.key = ''; });
+  S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; });
   renderAll();
   pull(true); if (API) setInterval(pull, 15000);
+}
+
+// Samakan nama instansi pada data lama (mis. 'Kemenag') dengan singkatan terkini ('KEMENAG').
+function fixInst(r) {
+  if (!r.inst) return;
+  const d = CPNS.data.find(d => d.meta.singkatan.toUpperCase() === String(r.inst).toUpperCase());
+  if (d) r.inst = d.meta.singkatan;
 }
 
 /* ---------- pilihan bertingkat (cascading) ---------- */
@@ -79,7 +86,7 @@ function status(r) {
 
 /* ---------- tabel alumni (beranda) ---------- */
 const rowHtml = r => `<tr data-id="${r.id}"><td><input data-c="nama" value="${esc(r.nama)}"></td>` +
-  COLS.map(c => `<td><input data-c="${c}" list="dl" autocomplete="off" placeholder="ketik / pilih" value="${esc(r[c] || '')}"></td>`).join('') +
+  COLS.map(c => `<td><input data-c="${c}" list="dl" autocomplete="off" placeholder="ketik / pilih" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
   `<td class="st">${status(r)}</td><td><button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`;
 function renderTable() {
   $('#tb').innerHTML = S.rows.map(rowHtml).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
@@ -88,7 +95,7 @@ const rowOf = el => S.rows.find(x => x.id === el.closest('tr').dataset.id);
 function syncAll() {
   $$('#tb tr[data-id]').forEach(tr => {
     const r = S.rows.find(x => x.id === tr.dataset.id); if (!r) return;
-    tr.querySelectorAll('input[data-c]').forEach(i => { if (i !== document.activeElement) i.value = r[i.dataset.c] || ''; });
+    tr.querySelectorAll('input[data-c]').forEach(i => { if (i !== document.activeElement) i.value = r[i.dataset.c] || ''; i.title = i.value; });
     tr.querySelector('.st').innerHTML = status(r);
   });
   stats(); renderRekap(); renderList();
@@ -227,7 +234,7 @@ async function pull(first) {
     const rows = j.rows.filter(r => !(dirty.has(r.id) && !loc.has(r.id))).map(r => dirty.has(r.id) ? loc.get(r.id) : r);
     S.rows.filter(r => dirty.has(r.id) && !j.rows.some(x => x.id === r.id)).forEach(r => rows.push(r));
     S.rows = rows;
-    S.rows.forEach(r => { if (r.key && !BY[r.key]) r.key = ''; if (!r.key) r.n = cands(r, '').length; });
+    S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; if (!r.key) r.n = cands(r, '').length; });
     save(); setSync('☁️ Tersinkron');
     if (!(document.activeElement && document.activeElement.closest('#tb'))) renderAll();
   } catch (e) { setSync('⚠️ Tidak bisa terhubung ke Google Sheet'); }
@@ -270,7 +277,7 @@ $('#imp').onchange = e => {
     try {
       const d = JSON.parse(rd.result); if (!Array.isArray(d.rows)) throw 0;
       if (confirm(`Impor ${d.rows.length} alumni? ${API ? 'Digabung dengan data yang ada (ID sama akan diperbarui).' : 'Data saat ini akan diganti.'}`)) {
-        d.rows.forEach(r => { r.id = r.id || uid(); if (!BY[r.key]) r.key = ''; });
+        d.rows.forEach(r => { r.id = r.id || uid(); fixInst(r); if (!BY[r.key]) r.key = ''; });
         if (API) { const m = new Map(S.rows.map(r => [r.id, r])); d.rows.forEach(r => m.set(r.id, r)); S = { rows: [...m.values()] }; push(...d.rows); } else S = { rows: d.rows };
         save(); renderAll();
       }

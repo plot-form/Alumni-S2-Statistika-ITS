@@ -29,7 +29,7 @@ for r in R:
 print(Counter(f['jenis'] for f in out)); 
 print({j:sum(sum(f['kuota'].values()) for f in out if f['jenis']==j) for j in set(f['jenis'] for f in out)})
 pre=Counter(re.match(r'^(\S+)',q['p']).group(1) for f in out for q in f['kualifikasi']); print(pre)
-meta=dict(id='kemdiktisaintek',nama='Kementerian Pendidikan Tinggi, Sains, dan Teknologi',singkatan='Kemdiktisaintek',tahun=2026,
+meta=dict(id='kemdiktisaintek',nama='Kementerian Pendidikan Tinggi, Sains, dan Teknologi',singkatan='KEMDIKTISAINTEK',tahun=2026,
   nomorPengumuman='4471/DST/A3/KP.01.00/2026',
   sumber='https://osdm.kemdiktisaintek.go.id/pengadaan',
   catatan='Data diekstrak dari Lampiran I (Guru/Tendik SMA Unggul Garuda Baru) dan Lampiran II (Dosen, Fungsional, Pelaksana) Pengumuman Seleksi CPNS Kemdiktisaintek TA 2026.')

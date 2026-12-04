@@ -4,7 +4,7 @@
  * Skema formasi: lihat README.md bagian "Menambah instansi baru".
  * ================================================================ */
 CPNS.register({
- meta: {"id": "kemenag", "nama": "Kementerian Agama", "singkatan": "Kemenag", "tahun": 2026, "nomorPengumuman": "1/SJ/KP.00.1/Peng/11/2026", "catatan": "Data diekstrak dari Lampiran II Pengumuman Seleksi CPNS Kementerian Agama TA 2026 (tanggal 27 November 2026): rincian formasi Dosen Asisten Ahli dan Dosen Lektor di PTKN. Jalur: Umum, Penyandang Disabilitas, Putra/Putri Papua."},
+ meta: {"id": "kemenag", "nama": "Kementerian Agama", "singkatan": "KEMENAG", "tahun": 2026, "nomorPengumuman": "1/SJ/KP.00.1/Peng/11/2026", "catatan": "Data diekstrak dari Lampiran II Pengumuman Seleksi CPNS Kementerian Agama TA 2026 (tanggal 27 November 2026): rincian formasi Dosen Asisten Ahli dan Dosen Lektor di PTKN. Jalur: Umum, Penyandang Disabilitas, Putra/Putri Papua."},
  formasi: [
   {"id":"1","jabatan":"DOSEN ASISTEN AHLI","jenis":"Dosen","satker":"UIN ABDUL MUTHALIB SANGADJI AMBON","unit":"FAKULTAS EKONOMI DAN BISNIS ISLAM › JURUSAN FAKULTAS EKONOMI DAN BISNIS ISLAM","kualifikasi":[{"p":"S-2 MATEMATIKA"},{"p":"S-2 MATEMATIKA TERAPAN"}],"kuota":{"umum":1},"hal":1},
   {"id":"2","jabatan":"DOSEN ASISTEN AHLI","jenis":"Dosen","satker":"UIN ABDUL MUTHALIB SANGADJI AMBON","unit":"FAKULTAS EKONOMI DAN BISNIS ISLAM › JURUSAN FAKULTAS EKONOMI DAN BISNIS ISLAM","kualifikasi":[{"p":"S-2 AKUNTANSI"}],"kuota":{"umum":2},"hal":1},

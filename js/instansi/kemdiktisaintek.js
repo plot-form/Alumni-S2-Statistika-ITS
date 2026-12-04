@@ -4,7 +4,7 @@
  * Skema formasi: lihat README.md bagian "Menambah instansi baru".
  * ================================================================ */
 CPNS.register({
- meta: {"id": "kemdiktisaintek", "nama": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi", "singkatan": "Kemdiktisaintek", "tahun": 2026, "nomorPengumuman": "4471/DST/A3/KP.01.00/2026", "sumber": "https://osdm.kemdiktisaintek.go.id/pengadaan", "catatan": "Data diekstrak dari Lampiran I (Guru/Tendik SMA Unggul Garuda Baru) dan Lampiran II (Dosen, Fungsional, Pelaksana) Pengumuman Seleksi CPNS Kemdiktisaintek TA 2026."},
+ meta: {"id": "kemdiktisaintek", "nama": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi", "singkatan": "KEMDIKTISAINTEK", "tahun": 2026, "nomorPengumuman": "4471/DST/A3/KP.01.00/2026", "sumber": "https://osdm.kemdiktisaintek.go.id/pengadaan", "catatan": "Data diekstrak dari Lampiran I (Guru/Tendik SMA Unggul Garuda Baru) dan Lampiran II (Dosen, Fungsional, Pelaksana) Pengumuman Seleksi CPNS Kemdiktisaintek TA 2026."},
  formasi: [
   {"id":"G1","jabatan":"GURU AHLI PERTAMA - GURU BAHASA INDONESIA","jenis":"Guru SMA Unggul Garuda","satker":"SMA Unggul Garuda Belitung Timur","provinsi":"Kepulauan Bangka Belitung","unit":"","kualifikasi":[],"kuota":{"umum":1},"hal":24},
   {"id":"G2","jabatan":"GURU AHLI PERTAMA - GURU BAHASA INDONESIA","jenis":"Guru SMA Unggul Garuda","satker":"SMA Unggul Garuda Timor Tengah Selatan","provinsi":"Nusa Tenggara Timur","unit":"","kualifikasi":[],"kuota":{"umum":1},"hal":24},
