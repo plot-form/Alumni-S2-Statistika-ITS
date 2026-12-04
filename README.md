@@ -29,6 +29,8 @@ js/instansi/kemenhut.js        ← Kemenhut: 3.250 formasi (70.000 kuota: 69.274
 tools/extract_kemenhut.py, build_data_kemenhut.py ← skrip ekstraksi Lampiran Kemenhut (per 60 halaman, total divalidasi terhadap 69.274/26/700)
 js/instansi/bpkp.js            ← BPKP: 554 baris penempatan, 21 jabatan/sub-jabatan, total 2.007 formasi (1.966 umum + 41 disabilitas)
 tools/build_data_bpkp.py       ← skrip ekstraksi Lampiran I (kualifikasi) & II (penempatan) BPKP langsung dari PDF (pdfplumber); total divalidasi terhadap 2.007 dan per jabatan terhadap Lampiran I
+js/instansi/bgn.js             ← BGN: 511 entri (509 baris Lampiran + 1 disabilitas Biro Umum + 1 Papua), total 1.618 formasi (1.563 umum, 33 disabilitas, 6 Papua, 16 cum laude)
+tools/build_data_bgn.py        ← skrip ekstraksi Lampiran BGN langsung dari PDF (pdfplumber); total divalidasi terhadap 1.618 dan per jabatan terhadap rekap; cum laude/disabilitas dipisah dari kuota umum per baris
 ```
 
 ## Menambah instansi baru
