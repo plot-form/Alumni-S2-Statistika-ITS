@@ -39,6 +39,8 @@ js/instansi/kejagung.js        ← Kejagung: DATA PARSIAL, 94 baris / 175 formas
 tools/build_data_kejagung.py   ← pembangkit data Kejagung (scan, diketik manual dari halaman yang ada); tambahkan baris di RAW_B / RAW_C saat PDF lengkap tersedia, lalu jalankan ulang
 js/instansi/kemenham.js        ← KEMENHAM: 8 jabatan, total 1.000 formasi (895 umum + 25 disabilitas + 10 cum laude + 70 Papua); penempatan hanya "Unit Pusat" / "Unit Pusat dan Wilayah" (tidak dirinci per unit)
 tools/build_data_kemenham.py   ← pembangkit data KEMENHAM (diketik manual dari Lampiran I, total divalidasi terhadap baris TOTAL 895/25/10/70)
+js/instansi/kemenkum.js        ← KEMENKUM: 15 jabatan, total 1.297 formasi (1.219 umum + 26 cum laude + 26 disabilitas + 26 OAP); penempatan hanya "Unit Pusat" / "Unit Pusat dan Kantor Wilayah" / "Unit Pusat dan Balai Pelatihan Hukum"
+tools/build_data_kemenkum.py   ← pembangkit data KEMENKUM (diketik manual dari Lampiran, total divalidasi terhadap baris Jumlah Kebutuhan 1.219/26/26/26 dan per jabatan)
 ```
 
 ## Menambah instansi baru
