@@ -85,7 +85,7 @@ function status(r) {
   if (!f) return `<span class="muted">${r.n === undefined ? 'Pilih instansi / jabatan / prodi…' : nf(r.n) + ' formasi tersisa — lanjutkan memilih'}</span>`;
   const k = f.kuota[JREV[r.jalur]] || 0, c = cnt(r.key, r.jalur), dup = grp(r).some(x => x !== r && x.key === r.key);
   const q = f.kualifikasi.find(q => q.p === r.kual);
-  return `<span class="${c > k ? 'bad' : 'ok'}">${c > k ? '⚠️ Melebihi kuota' : '✓ Terplot'} (kuota ${k}, alumni ${c})</span><br><span class="muted">No. ${f.id} · hal. ${f.hal}${q && q.s ? ' · syarat: ' + esc(q.s) : ''}</span>${dup ? '<br><span class="bad">⚠️ Formasi ini sudah dipilih alumni yang sama</span>' : ''}`;
+  return `<span class="${c > k ? 'bad' : 'ok'}">${c > k ? '⚠️ Melebihi kuota' : '✓ Terplot'} (kuota ${k}, alumni ${c})</span><br><span class="muted">No. ${f.id}${f.hal ? ' · hal. ' + f.hal : ''}${q && q.s ? ' · syarat: ' + esc(q.s) : ''}</span>${dup ? '<br><span class="bad">⚠️ Formasi ini sudah dipilih alumni yang sama</span>' : ''}`;
 }
 
 /* ---------- tabel alumni (beranda) ---------- */
@@ -147,7 +147,7 @@ function card(f) {
     ? `<details><summary>Kualifikasi (${f.kualifikasi.length})</summary><ul>${f.kualifikasi.map(q => `<li>${esc(q.p)}${q.s ? ` <em>— ${esc(q.s)}</em>` : ''}</li>`).join('')}</ul></details>`
     : '<p class="muted">Kualifikasi tidak dirinci di lampiran.</p>';
   return `<article class="card"><div class="top"><b>${esc(f.jabatan)}</b><span class="badge">${esc(f.jenis)}</span></div>
-  <p class="sub">${esc(f.place)}</p><p class="sub">${esc(f.inst.singkatan)} · No. ${f.id}${f.kode ? ` · kode ${esc(f.kode)}` : ''} · hal. ${f.hal}</p>
+  <p class="sub">${esc(f.place)}</p><p class="sub">${esc(f.inst.singkatan)} · No. ${f.id}${f.kode ? ` · kode ${esc(f.kode)}` : ''} ${f.hal ? ` · hal. ${f.hal}` : ''}</p>
   <div class="chips">${chips}</div>${kq}${P.length ? `<p class="muted">👥 ${P.map(r => esc(r.nama)).join(', ')}</p>` : ''}</article>`;
 }
 function renderList() {
@@ -189,7 +189,7 @@ async function excel() {
   const A = [['No', 'Nama', 'Pilihan ke-', 'Instansi', 'Jabatan', 'Kualifikasi', 'Penempatan', 'Jalur', 'Kuota jalur', 'Alumni di formasi ini', 'No. formasi', 'Halaman PDF', 'Status']];
   S.rows.forEach((r, i) => {
     const f = BY[r.key], k = f ? f.kuota[JREV[r.jalur]] || 0 : '', c = f ? cnt(r.key, r.jalur) : '';
-    A.push([i + 1, r.nama, grp(r).indexOf(r) + 1, r.inst, r.jabatan, r.kual, r.place, r.jalur, k, c, f ? f.id : '', f ? f.hal : '', !f ? 'Belum lengkap' : c > k ? 'Melebihi kuota' : 'Dalam kuota']);
+    A.push([i + 1, r.nama, grp(r).indexOf(r) + 1, r.inst, r.jabatan, r.kual, r.place, r.jalur, k, c, f ? f.id : '', f ? (f.hal || '') : '', !f ? 'Belum lengkap' : c > k ? 'Melebihi kuota' : 'Dalam kuota']);
   });
   const G = {}; S.rows.filter(r => BY[r.key]).forEach(r => (G[r.key] = G[r.key] || []).push(r));
   const B = [['Instansi', 'No. formasi', 'Jabatan', 'Penempatan', 'Kuota', 'Alumni terplot', 'Status']];

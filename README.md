@@ -21,6 +21,10 @@ tools/extract_kemdiktisaintek.py ← skrip ekstraksi PDF → data
 tools/extract_kemenag.py, build_data_kemenag.py ← skrip ekstraksi Lampiran II Kemenag
 js/instansi/polri.js           ← Polri: 605 formasi (722 umum, 9 cum laude, 15 disabilitas, 4 Papua)
 tools/build_data_polri.py      ← skrip ekstraksi Lampiran A Polri (item 1-5 & 603-605 dari halaman scan ditranskripsi manual)
+js/instansi/bps.js             ← BPS: 799 formasi (Pranata Komputer & Statistisi Ahli Pertama; 6.610 umum, 148 disabilitas, 527 Papua)
+tools/build_data_bps.py        ← skrip ekstraksi Lampiran 1 BPS (dari teks hasil konversi PDF; total divalidasi terhadap 7.285)
+js/instansi/bin.js             ← BIN: 232 formasi (300 orang, semua jalur umum); syarat khusus (jenis kelamin, TOEFL, dll.) ada di kolom syarat tiap kualifikasi
+tools/build_data_bin.py        ← skrip ekstraksi PDF scan BIN (OCR dirapikan, total divalidasi terhadap 300; sampel dicek ke gambar halaman)
 ```
 
 ## Menambah instansi baru
