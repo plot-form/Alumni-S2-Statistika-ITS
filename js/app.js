@@ -387,7 +387,7 @@ function renderWarn() {
     const tg = { bad: ['t-bad', 'Konflik'], warn: ['t-wr', 'Cek'], info: ['t-in', 'Info'] };
     const li = [...by('bad'), ...by('warn'), ...by('info')].map(w => `<li><span class="tg ${tg[w.lvl][0]}">${tg[w.lvl][1]}</span><span>${w.t} <button type="button" class="lk" data-go="${esc(w.ids[0])}">lihat baris</button></span></li>`).join('');
     h = `<details class="warn ${nb ? 'w-bad' : nw ? 'w-mid' : ''}"${(WOPEN === null ? nb > 0 : WOPEN) ? ' open' : ''}><summary>${sum}</summary><ul>${li}</ul></details>`;
-  } else if (S.rows.length) h = '<p class="muted">✓ Tidak ada konflik kuota, duplikat, atau nama mirip.</p>';
+  }
   ['#warnA', '#warnR'].forEach(id => { const el = $(id); if (el && el.innerHTML !== h) el.innerHTML = h; });
 }
 function gotoRow(id) {
