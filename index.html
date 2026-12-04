@@ -2,36 +2,38 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
 <title>Plot Alumni CPNS 2026</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header>
-  <h1>🎓 Plot Alumni CPNS 2026</h1>
-  <p id="stat" class="muted">Memuat data formasi…</p>
-  <p id="sync" class="muted"></p>
-  <nav>
-    <button data-tab="alumni" class="on">Daftar Alumni</button>
-    <button data-tab="rekap">Rekap Plot</button>
-    <button data-tab="formasi">Jelajah Formasi</button>
-  </nav>
+<header class="hero">
+  <div class="wrap">
+    <h1>🎓 Plot Alumni CPNS 2026</h1>
+    <p id="stat">Memuat data formasi…</p>
+    <p id="sync"></p>
+  </div>
 </header>
-<main>
+<nav class="tabs">
+  <button data-tab="alumni" class="on">👥 <span>Alumni</span></button>
+  <button data-tab="rekap">📊 <span>Rekap</span></button>
+  <button data-tab="formasi">🔎 <span>Formasi</span></button>
+</nav>
+<main class="wrap">
   <section id="alumni">
     <form id="addf" class="addf">
       <input id="nn" placeholder="Ketik nama alumni, lalu Enter" required autocomplete="off">
-      <button>+ Tambah</button>
+      <button class="pri">+ Tambah</button>
     </form>
-    <p class="muted">Isi kolom lain dengan mengetik lalu memilih dari daftar yang muncul. Pilihan di satu kolom otomatis menyaring kolom lainnya; kolom yang hanya punya satu pilihan terisi sendiri.</p>
-    <div class="tw"><table id="tbl"><thead><tr><th>Nama</th><th>Instansi / Kementerian</th><th>Jabatan</th><th>Kualifikasi (prodi)</th><th>Penempatan</th><th>Jalur</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="hint">Isi kolom lain dengan mengetik lalu memilih dari daftar yang muncul. Pilihan di satu kolom otomatis menyaring kolom lainnya.</p>
+    <div id="tb"></div>
     <datalist id="dl"></datalist>
-    <p><button data-act="xlsx">Download Excel</button> <button data-act="export">Export JSON</button> <label class="btn">Import JSON<input id="imp" type="file" accept=".json" hidden></label>
-    <span class="muted">Data tersimpan di browser ini saja (localStorage), tidak dikirim ke server.</span></p>
+    <div class="tools"><button data-act="xlsx">⬇ Excel</button><button data-act="export">⬇ JSON</button><label class="btn">⬆ Import JSON<input id="imp" type="file" accept=".json" hidden></label></div>
   </section>
 
   <section id="rekap" hidden>
-    <p><button data-act="xlsx">Download Excel</button> <button data-act="csv">Download CSV</button></p>
+    <div class="tools"><button data-act="xlsx">⬇ Excel</button><button data-act="csv">⬇ CSV</button></div>
     <div id="rkp"></div>
   </section>
 

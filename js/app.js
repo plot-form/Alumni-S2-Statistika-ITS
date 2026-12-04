@@ -78,18 +78,20 @@ function status(r) {
 }
 
 /* ---------- tabel alumni (beranda) ---------- */
-const rowHtml = r => `<tr data-id="${r.id}"><td><input data-c="nama" value="${esc(r.nama)}"></td>` +
-  COLS.map(c => `<td><input data-c="${c}" list="dl" autocomplete="off" placeholder="ketik / pilih" value="${esc(r[c] || '')}"></td>`).join('') +
-  `<td class="st">${status(r)}</td><td><button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`;
+const LBL = { inst: 'Instansi / Kementerian', jabatan: 'Jabatan', kual: 'Kualifikasi (prodi)', place: 'Penempatan', jalur: 'Jalur' };
+const stc = r => { const f = BY[r.key]; return !f ? '' : S.rows.filter(x => x.key === r.key && x.jalur === r.jalur).length > (f.kuota[JREV[r.jalur]] || 0) ? 'bad' : 'ok'; };
+const rowHtml = r => `<article class="card" data-id="${r.id}"><div class="ah"><input class="nm" data-c="nama" value="${esc(r.nama)}" aria-label="Nama"><button data-act="del" class="ico danger" title="Hapus" aria-label="Hapus">🗑</button></div>` +
+  `<div class="fg">${COLS.map(c => `<label class="${c === 'place' ? 'w4' : ''}"><span>${LBL[c]}</span><input data-c="${c}" list="dl" autocomplete="off" placeholder="Ketik lalu pilih…" value="${esc(r[c] || '')}"></label>`).join('')}</div>` +
+  `<div class="st ${stc(r)}">${status(r)}</div></article>`;
 function renderTable() {
-  $('#tb').innerHTML = S.rows.map(rowHtml).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
+  $('#tb').innerHTML = S.rows.map(rowHtml).join('') || '<p class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</p>';
 }
-const rowOf = el => S.rows.find(x => x.id === el.closest('tr').dataset.id);
+const rowOf = el => S.rows.find(x => x.id === el.closest('[data-id]').dataset.id);
 function syncAll() {
-  $$('#tb tr[data-id]').forEach(tr => {
-    const r = S.rows.find(x => x.id === tr.dataset.id); if (!r) return;
-    tr.querySelectorAll('input[data-c]').forEach(i => { if (i !== document.activeElement) i.value = r[i.dataset.c] || ''; });
-    tr.querySelector('.st').innerHTML = status(r);
+  $$('#tb [data-id]').forEach(el => {
+    const r = S.rows.find(x => x.id === el.dataset.id); if (!r) return;
+    el.querySelectorAll('input[data-c]').forEach(i => { if (i !== document.activeElement) i.value = r[i.dataset.c] || ''; });
+    const st = el.querySelector('.st'); st.innerHTML = status(r); st.className = 'st ' + stc(r);
   });
   stats(); renderRekap(); renderList();
 }
@@ -110,13 +112,13 @@ function renderRekap() {
   const rows = Object.entries(g).map(([k, rs]) => {
     const f = BY[k];
     const bad = Object.keys(JALUR).some(j => rs.filter(r => r.jalur === JALUR[j]).length > (f.kuota[j] || 0));
-    return `<tr><td><b>${esc(f.jabatan)}</b><br><span class="muted">${esc(f.inst.singkatan)} · No. ${f.id}</span></td><td>${esc(f.place)}</td>
-    <td>${rs.map(r => `${esc(r.nama)} <span class="muted">(${esc(r.jalur)}${r.kual ? ', ' + esc(r.kual) : ''})</span>`).join('<br>')}</td>
-    <td>${Object.entries(f.kuota).map(([j, n]) => `${JALUR[j]}: ${n}`).join('<br>')}</td>
-    <td class="${bad ? 'bad' : 'ok'}">${bad ? '⚠️ Melebihi kuota' : '✓ Dalam kuota'}</td></tr>`;
+    return `<article class="card"><div class="top"><b>${esc(f.jabatan)}</b><span class="pill ${bad ? 'bad' : 'ok'}">${bad ? '⚠️ Melebihi kuota' : '✓ Dalam kuota'}</span></div>
+    <p class="sub">${esc(f.place)} · ${esc(f.inst.singkatan)} · No. ${f.id}</p>
+    <div class="chips">${Object.entries(f.kuota).map(([j, n]) => `<span class="chip">${JALUR[j]} ${n}</span>`).join('')}</div>
+    <ul class="al">${rs.map(r => `<li><b>${esc(r.nama)}</b> <span class="muted">${esc(r.jalur)}${r.kual ? ' · ' + esc(r.kual) : ''}</span></li>`).join('')}</ul></article>`;
   });
   const un = S.rows.filter(r => !BY[r.key]);
-  $('#rkp').innerHTML = (rows.length ? `<div class="tw"><table><tr><th>Formasi</th><th>Penempatan</th><th>Alumni</th><th>Kuota</th><th>Status</th></tr>${rows.join('')}</table></div>` : '<p class="empty">Belum ada alumni yang terplot.</p>') +
+  $('#rkp').innerHTML = (rows.length ? rows.join('') : '<p class="empty">Belum ada alumni yang terplot.</p>') +
     (un.length ? `<p><b>Belum lengkap (${un.length}):</b> ${un.map(r => esc(r.nama)).join(', ')}</p>` : '');
 }
 
@@ -195,7 +197,7 @@ const API = typeof API_URL !== 'undefined' ? API_URL : '';
 let kode = localStorage.getItem('cpns-kode') || '', chain = Promise.resolve();
 const dirty = new Set();
 let denied = false;
-const setSync = t => { $('#sync').textContent = API ? t : '💾 Mode lokal (data hanya di browser ini)'; };
+const setSync = t => { $('#sync').textContent = API ? t : '💾 Mode lokal — data hanya di browser ini'; };
 const slim = r => ({ id: r.id, nama: r.nama, inst: r.inst || '', jabatan: r.jabatan || '', kual: r.kual || '', place: r.place || '', jalur: r.jalur || '', key: r.key || '' });
 function send(body, ids) {
   if (!API) return;
