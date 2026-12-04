@@ -431,7 +431,7 @@ document.body.append(zc);
 function zoomUI() {
   const show = CUR === 'alumni' || CUR === 'rekap';
   zc.hidden = !show; if (!show) return;
-  // tidak melayang: tempel tepat di bawah kotak tabel (kanan), di atas tombol Download/Import/Export
+  // tidak melayang: tempel tepat di bawah kotak tabel (kanan)
   const anchor = CUR === 'alumni' ? $('#alumni .tw') : $('#rkp');
   if (anchor.nextElementSibling !== zc) anchor.after(zc);
   $('#zr').value = ZOOM[CUR]; $('#zv').textContent = ZOOM[CUR] + '%';
@@ -570,7 +570,6 @@ document.addEventListener('click', async e => {
       : { title: 'Hapus alumni?', msg: `${r.nama} akan dihapus dari daftar.`, ok: 'Hapus', danger: true });
     if (yes) { S.rows = S.rows.filter(x => x !== r); save(); remove(r.id); renderAll(); }
   }
-  else if (a === 'export') download('alumni-cpns.json', JSON.stringify(S, null, 1), 'application/json');
   else if (a === 'csv') csv();
   else if (a === 'xlsx') excel();
 });
@@ -602,22 +601,5 @@ $('#addf').addEventListener('submit', async e => {
 $('#more').onclick = () => { F.limit += 50; renderList(); };
 [['#fq', 'q'], ['#finst', 'inst'], ['#fjenis', 'jenis'], ['#fjenjang', 'jenjang'], ['#fjalur', 'jalur']].forEach(([s, k]) =>
   $(s).addEventListener(k === 'q' ? 'input' : 'change', e => { F[k] = e.target.value; F.limit = 50; renderList(); }));
-$('#imp').onchange = e => {
-  const rd = new FileReader();
-  rd.onload = async () => {
-    try {
-      const d = JSON.parse(rd.result); if (!Array.isArray(d.rows)) throw 0;
-      if (await ask({ title: `Impor ${d.rows.length} alumni?`, msg: API ? 'Digabung dengan data yang ada (ID sama akan diperbarui).' : 'Data saat ini akan diganti.', ok: 'Impor' })) {
-        d.rows.forEach(r => { r.id = r.id || uid(); fixInst(r); if (!BY[r.key]) r.key = ''; });
-        if (API) { const m = new Map(S.rows.map(r => [r.id, r])); d.rows.forEach(r => m.set(r.id, r)); S = { rows: [...m.values()] }; push(...d.rows); } else S = { rows: d.rows };
-        save(); renderAll();
-      }
-    } catch (x) { ask({ title: 'Impor gagal', msg: 'File JSON tidak valid.', ok: 'Mengerti', cancel: null }); }
-  };
-  rd.readAsText(e.target.files[0]); e.target.value = '';
-};
-$('#note').textContent = API
-  ? 'Data disimpan di Google Sheet.'
-  : 'Data tersimpan di browser (localStorage), tidak dikirim ke server.';
 load();
 tab('alumni');
