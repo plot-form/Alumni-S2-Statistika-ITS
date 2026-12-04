@@ -340,7 +340,30 @@ function gotoInstansi(id) {
 function tab(n) {
   $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
   ['alumni', 'rekap', 'formasi'].forEach(t => $('#' + t).hidden = t !== n);
+  CUR = n; zoomUI();
 }
+
+/* ---------- zoom tabel (Daftar Alumni & Rekap Plot): tombol − / slider / + di pojok kanan bawah, diingat per tab ---------- */
+let CUR = 'alumni';
+const ZOOM = { alumni: 100, rekap: 100 }, ZSEL = { alumni: '#alumni .tw', rekap: '#rkp' };
+try { const z = JSON.parse(localStorage.getItem('cpns-zoom') || '{}'); ['alumni', 'rekap'].forEach(t => { if (z[t] >= 50 && z[t] <= 150) ZOOM[t] = z[t]; }); } catch (e) {}
+const zc = document.createElement('div');
+zc.id = 'zoom'; zc.hidden = true;
+zc.innerHTML = '<button type="button" data-z="-10" aria-label="Perkecil" title="Perkecil">−</button><input type="range" id="zr" min="50" max="150" step="5" aria-label="Zoom tabel"><button type="button" data-z="10" aria-label="Perbesar" title="Perbesar">+</button><button type="button" id="zv" title="Kembalikan ke 100%"></button>';
+document.body.append(zc);
+function zoomUI() {
+  const show = CUR === 'alumni' || CUR === 'rekap';
+  zc.hidden = !show; if (!show) return;
+  $('#zr').value = ZOOM[CUR]; $('#zv').textContent = ZOOM[CUR] + '%';
+  $$(ZSEL[CUR]).forEach(el => el.style.zoom = ZOOM[CUR] === 100 ? '' : ZOOM[CUR] / 100);
+}
+function setZoom(v) {
+  ZOOM[CUR] = Math.max(50, Math.min(150, Math.round(v / 5) * 5));
+  try { localStorage.setItem('cpns-zoom', JSON.stringify(ZOOM)); } catch (e) {}
+  zoomUI();
+}
+zc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setZoom(b.id === 'zv' ? 100 : ZOOM[CUR] + +b.dataset.z); });
+$('#zr').addEventListener('input', e => setZoom(+e.target.value));
 
 /* ---------- ekspor / impor ---------- */
 function download(name, text, type) {
@@ -481,3 +504,4 @@ $('#note').textContent = API
   ? 'Data disimpan di Google Sheet (dibagikan ke semua pengisi); salinan juga ada di browser.'
   : 'Data tersimpan di browser ini saja (localStorage), tidak dikirim ke server.';
 load();
+tab('alumni');
