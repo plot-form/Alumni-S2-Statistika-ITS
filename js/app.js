@@ -40,6 +40,7 @@ function init() {
   opt('#fjalur', Object.entries(JALUR));
   S.rows.forEach(r => { if (r.key && !BY[r.key]) r.key = ''; });
   renderAll();
+  pull(true); if (API) setInterval(pull, 15000);
 }
 
 /* ---------- pilihan bertingkat (cascading) ---------- */
@@ -189,12 +190,48 @@ async function excel() {
   XLSX.writeFile(wb, 'rekap-plot-alumni.xlsx');
 }
 
+/* ---------- sinkronisasi Google Sheet (opsional: aktif jika API_URL di config.js diisi) ---------- */
+const API = typeof API_URL !== 'undefined' ? API_URL : '';
+let kode = localStorage.getItem('cpns-kode') || '', chain = Promise.resolve();
+const dirty = new Set();
+const setSync = t => { $('#sync').textContent = API ? t : '💾 Mode lokal (data hanya di browser ini)'; };
+const slim = r => ({ id: r.id, nama: r.nama, inst: r.inst || '', jabatan: r.jabatan || '', kual: r.kual || '', place: r.place || '', jalur: r.jalur || '', key: r.key || '' });
+function send(body, ids) {
+  if (!API) return;
+  ids.forEach(i => dirty.add(i)); setSync('⏳ Menyimpan…');
+  chain = chain.then(async () => {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, kode }) });
+    const j = await r.json();
+    if (!j.ok) { if (j.error === 'kode') { kode = ''; localStorage.removeItem('cpns-kode'); } throw new Error(j.error || 'gagal'); }
+    ids.forEach(i => dirty.delete(i)); setSync('☁️ Tersimpan');
+  }).catch(e => setSync('⚠️ Gagal menyimpan (' + e.message + ')'));
+}
+const push = (...rs) => send({ action: 'upsert', rows: rs.map(slim) }, rs.map(r => r.id));
+const remove = id => send({ action: 'delete', id }, [id]);
+async function pull(first) {
+  if (!API) return setSync();
+  if (!kode) { kode = prompt('Masukkan kode akses:') || ''; if (!kode) return setSync('🔒 Kode akses diperlukan — muat ulang halaman'); }
+  try {
+    const j = await (await fetch(`${API}?action=list&kode=${encodeURIComponent(kode)}`)).json();
+    if (!j.ok) { kode = ''; localStorage.removeItem('cpns-kode'); return setSync('🔒 Kode akses salah — muat ulang halaman'); }
+    localStorage.setItem('cpns-kode', kode);
+    if (first === true && !j.rows.length && S.rows.length && confirm(`Google Sheet masih kosong. Unggah ${S.rows.length} alumni dari browser ini?`)) { push(...S.rows); return; }
+    const loc = new Map(S.rows.map(r => [r.id, r]));
+    const rows = j.rows.filter(r => !(dirty.has(r.id) && !loc.has(r.id))).map(r => dirty.has(r.id) ? loc.get(r.id) : r);
+    S.rows.filter(r => dirty.has(r.id) && !j.rows.some(x => x.id === r.id)).forEach(r => rows.push(r));
+    S.rows = rows;
+    S.rows.forEach(r => { if (r.key && !BY[r.key]) r.key = ''; if (!r.key) r.n = cands(r, '').length; });
+    save(); setSync('☁️ Tersinkron');
+    if (!(document.activeElement && document.activeElement.closest('#tb'))) renderAll();
+  } catch (e) { setSync('⚠️ Tidak bisa terhubung ke Google Sheet'); }
+}
+
 /* ---------- event ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
   if (t.dataset.tab) return tab(t.dataset.tab);
   const a = t.dataset.act;
-  if (a === 'del') { const r = rowOf(t); if (confirm(`Hapus ${r.nama}?`)) { S.rows = S.rows.filter(x => x !== r); save(); renderAll(); } }
+  if (a === 'del') { const r = rowOf(t); if (confirm(`Hapus ${r.nama}?`)) { S.rows = S.rows.filter(x => x !== r); save(); remove(r.id); renderAll(); } }
   else if (a === 'export') download('alumni-cpns.json', JSON.stringify(S, null, 1), 'application/json');
   else if (a === 'csv') csv();
   else if (a === 'xlsx') excel();
@@ -210,12 +247,12 @@ document.addEventListener('change', e => {
   else if (opts(r, c).includes(v)) r[c] = v;
   else { r[c] = ''; i.value = ''; i.placeholder = 'pilih dari daftar yang muncul'; }
   if (c !== 'nama') fill(r);
-  save(); syncAll(); i.value = r[c] || '';
+  save(); push(r); syncAll(); i.value = r[c] || '';
 });
 $('#addf').addEventListener('submit', e => {
   e.preventDefault();
   const r = { id: uid(), nama: $('#nn').value.trim() }; fill(r);
-  S.rows.push(r); save(); $('#nn').value = ''; renderAll();
+  S.rows.push(r); save(); push(r); $('#nn').value = ''; renderAll();
 });
 $('#more').onclick = () => { F.limit += 50; renderList(); };
 [['#fq', 'q'], ['#finst', 'inst'], ['#fjenis', 'jenis'], ['#fjenjang', 'jenjang'], ['#fjalur', 'jalur']].forEach(([s, k]) =>
@@ -225,7 +262,11 @@ $('#imp').onchange = e => {
   rd.onload = () => {
     try {
       const d = JSON.parse(rd.result); if (!Array.isArray(d.rows)) throw 0;
-      if (confirm(`Impor ${d.rows.length} alumni? Data saat ini akan diganti.`)) { S = { rows: d.rows }; S.rows.forEach(r => { if (!BY[r.key]) r.key = ''; }); save(); renderAll(); }
+      if (confirm(`Impor ${d.rows.length} alumni? ${API ? 'Digabung dengan data yang ada (ID sama akan diperbarui).' : 'Data saat ini akan diganti.'}`)) {
+        d.rows.forEach(r => { r.id = r.id || uid(); if (!BY[r.key]) r.key = ''; });
+        if (API) { const m = new Map(S.rows.map(r => [r.id, r])); d.rows.forEach(r => m.set(r.id, r)); S = { rows: [...m.values()] }; push(...d.rows); } else S = { rows: d.rows };
+        save(); renderAll();
+      }
     } catch (x) { alert('File JSON tidak valid.'); }
   };
   rd.readAsText(e.target.files[0]); e.target.value = '';
