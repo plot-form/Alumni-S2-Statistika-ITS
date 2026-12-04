@@ -43,6 +43,8 @@ js/instansi/kemenkum.js        ← KEMENKUM: 15 jabatan, total 1.297 formasi (1.
 tools/build_data_kemenkum.py   ← pembangkit data KEMENKUM (diketik manual dari Lampiran, total divalidasi terhadap baris Jumlah Kebutuhan 1.219/26/26/26 dan per jabatan)
 js/instansi/kemenkes.js        ← KEMENKES: 9.922 baris PDF (29 baris kembar digabung → 9.893 formasi), 94 jabatan, total 12.612 formasi (Tenaga Medis 10.873 + Tenaga Kesehatan 1.739); PDF sumber tidak merinci jalur sehingga seluruhnya dicatat jalur umum; id formasi A-<no> (medis) / B-<no> (kesehatan); data diringkas lewat tabel acuan (J/S/R) di dalam file
 tools/build_data_kemenkes.py   ← skrip ekstraksi PDF Kemenkes (pdfplumber, per 60 halaman); jalankan: python3 tools/build_data_kemenkes.py <pdf>; total dan urutan nomor divalidasi terhadap 8.560/10.873 dan 1.362/1.739
+js/instansi/kemendikdasmen.js  ← KEMENDIKDASMEN: 1.165 baris, total 3.187 formasi (3.123 umum + 64 disabilitas); SNT 1.460 (guru 1.154 + teknis 306) per regional, UUP/UPT 1.727; JF Guru tanpa kualifikasi di lampiran (mengacu Kepdirjen GTK 59/2026, wajib sertifikat pendidik)
+tools/build_data_kemendikdasmen.py ← skrip ekstraksi Lampiran I dari teks PDF; jalankan: python3 tools/build_data_kemendikdasmen.py <teks.txt> --tulis; total divalidasi terhadap 3.187/64, SNT 1.460, guru 1.154, UUP/UPT 1.727
 ```
 
 ## Menambah instansi baru
