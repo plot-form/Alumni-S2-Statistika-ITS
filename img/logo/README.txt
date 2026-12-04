@@ -1,3 +1,3 @@
 Taruh logo instansi di sini, nama file = id instansi (png atau svg):
-kemdiktisaintek.png, kemenag.png, polri.png, bps.png, bin.png, bpkp.png, kemenhut.png, bgn.png
+kemdiktisaintek.png, kemenag.png, polri.png, bps.png, bin.png, bpkp.png, kemenhut.png, bgn.png, bpk.png
 Jika file belum ada, tampil singkatan instansi sebagai pengganti.

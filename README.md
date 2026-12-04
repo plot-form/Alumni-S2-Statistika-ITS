@@ -31,6 +31,8 @@ js/instansi/bpkp.js            ← BPKP: 554 baris penempatan, 21 jabatan/sub-ja
 tools/build_data_bpkp.py       ← skrip ekstraksi Lampiran I (kualifikasi) & II (penempatan) BPKP langsung dari PDF (pdfplumber); total divalidasi terhadap 2.007 dan per jabatan terhadap Lampiran I
 js/instansi/bgn.js             ← BGN: 511 entri (509 baris Lampiran + 1 disabilitas Biro Umum + 1 Papua), total 1.618 formasi (1.563 umum, 33 disabilitas, 6 Papua, 16 cum laude)
 tools/build_data_bgn.py        ← skrip ekstraksi Lampiran BGN langsung dari PDF (pdfplumber); total divalidasi terhadap 1.618 dan per jabatan terhadap rekap; cum laude/disabilitas dipisah dari kuota umum per baris
+js/instansi/bpk.js             ← BPK: 206 baris penempatan, 14 jabatan, total 952 formasi (920 umum + 12 Papua + 20 disabilitas); jalur umum/Papua/disabilitas digabung per baris dalam `kuota`
+tools/build_data_bpk.py        ← skrip ekstraksi Lampiran 2 BPK langsung dari PDF (pdfplumber); total divalidasi terhadap 952 dan per jabatan/regional terhadap Lampiran 1
 ```
 
 ## Menambah instansi baru
