@@ -179,11 +179,13 @@ function filtered() {
   return ALL.filter(f => (!F.inst || f.inst.id === F.inst) && (!F.jenis || f.jenis === F.jenis) && (!F.jalur || f.kuota[F.jalur] > 0) &&
     (!F.jenjang || [...f.qs].some(p => /^[ \-\/]/.test(p.toUpperCase().slice(F.jenjang.length)) && p.toUpperCase().startsWith(F.jenjang))) && t.every(w => f.hay.includes(w)));
 }
+const OPEN = new Set();   // kartu yang kualifikasinya sedang dibuka; dipertahankan saat daftar dirender ulang (sinkron 15 dtk)
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details[data-k]')) d.open ? OPEN.add(d.dataset.k) : OPEN.delete(d.dataset.k); }, true);
 function card(f) {
   const P = S.rows.filter(r => r.key === f.key);
   const chips = Object.entries(f.kuota).map(([j, n]) => { const c = dn(P.filter(r => r.jalur === JALUR[j])); return `<span class="chip${c > n ? ' over' : c ? ' used' : ''}">${JALUR[j]} ${c}/${n}</span>`; }).join('');
   const kq = f.kualifikasi.length
-    ? `<details><summary>Kualifikasi (${f.kualifikasi.length})</summary><ul>${f.kualifikasi.map(q => `<li>${esc(q.p)}${q.s ? ` <em>— ${esc(q.s)}</em>` : ''}</li>`).join('')}</ul></details>`
+    ? `<details data-k="${esc(f.key)}"${OPEN.has(f.key) ? ' open' : ''}><summary>Kualifikasi (${f.kualifikasi.length})</summary><ul>${f.kualifikasi.map(q => `<li>${esc(q.p)}${q.s ? ` <em>— ${esc(q.s)}</em>` : ''}</li>`).join('')}</ul></details>`
     : '<p class="muted">Kualifikasi tidak dirinci di lampiran.</p>';
   return `<article class="card"><div class="top"><b>${esc(f.jabatan)}</b><span class="badge">${esc(f.jenis)}</span></div>
   <p class="sub">${esc(f.place)}</p><p class="sub">${esc(f.inst.singkatan)} · No. ${f.id}${f.kode ? ` · kode ${esc(f.kode)}` : ''} ${f.hal ? ` · hal. ${f.hal}` : ''}</p>
@@ -192,7 +194,8 @@ function card(f) {
 function renderList() {
   const r = filtered();
   $('#count').textContent = `${nf(r.length)} formasi · ${nf(r.reduce((s, f) => s + f.total, 0))} kuota`;
-  $('#list').innerHTML = r.slice(0, F.limit).map(card).join('') || '<p class="empty">Tidak ada formasi yang cocok.</p>';
+  const html = r.slice(0, F.limit).map(card).join('') || '<p class="empty">Tidak ada formasi yang cocok.</p>';
+  if (html !== renderList.last) { $('#list').innerHTML = html; renderList.last = html; }   // lewati bila tidak berubah agar scroll/state tidak terganggu
   $('#more').hidden = r.length <= F.limit;
 }
 function renderAll() { stats(); renderTable(); renderRekap(); renderList(); }
