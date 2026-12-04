@@ -1,0 +1,10 @@
+/* ================================================================
+ * DATA FORMASI CPNS — BSSN TA 2026
+ * Skema formasi: lihat README.md bagian "Menambah instansi baru".
+ * ================================================================ */
+CPNS.register({
+ meta: {"id": "bssn", "nama": "Badan Siber dan Sandi Negara", "singkatan": "BSSN", "tahun": 2026, "nomorPengumuman": "PENG.102/BSSN/SU/KP.02.01/11/2026", "sumber": "https://www.bssn.go.id/cpns-bssn-2026/", "catatan": "Data dari Lampiran I Pengumuman Seleksi Pengadaan CPNS BSSN TA 2026 No. PENG.102/BSSN/SU/KP.02.01/11/2026 tanggal 26 November 2026: 1 jabatan (Pengadministrasi Perkantoran), 200 formasi (196 umum + 4 disabilitas) untuk lulusan SMA/MA/SMK. Pendaftaran 27 November s.d. 21 Desember 2026 di sscasn.bkn.go.id. Syarat: usia 18-35 tahun (berdasarkan ijazah), sudah memiliki ijazah (SKL tidak berlaku), nilai rapor matematika dan bahasa Inggris (teori) masing-masing minimal 80,00 pada semester I-VI, tidak buta warna, bersedia piket 24/7 dan ditempatkan di seluruh unit BSSN/seluruh Indonesia atau luar negeri, bersedia mengabdi minimal 5 tahun. Pelamar boleh memakai nilai SKD CPNS 2024 sesuai Kepmen PANRB 674/2026. SKB: CAT 50%, Seleksi Potensi 50%, serta Seleksi Kesehatan dan Litpers (menggugurkan)."},
+ formasi: [
+  {"id":"1","jabatan":"PENGADMINISTRASI PERKANTORAN","jenis":"Pelaksana","satker":"BSSN","unit":"Jakarta / Depok / Bogor / Yogyakarta / Batam (pembagian per lokasi tidak dirinci)","kualifikasi":[{"p":"SMA IPA","s":"IPA untuk yang tidak menggunakan Kurikulum Merdeka; semua jurusan untuk lulusan Kurikulum Merdeka"},{"p":"MADRASAH ALIYAH IPA","s":"IPA untuk yang tidak menggunakan Kurikulum Merdeka; semua jurusan untuk lulusan Kurikulum Merdeka"},{"p":"SMK KOMPUTER"},{"p":"SMK TEKNIK ELEKTRONIKA INDUSTRI"},{"p":"SMK TEKNIK ELEKTRONIKA KOMUNIKASI"},{"p":"SMK ELEKTRONIKA"},{"p":"SMK ELEKTRO"},{"p":"SMK INFORMATIKA JURUSAN KOMPUTER TEKNIK JARINGAN"},{"p":"SMK REKAYASA PERANGKAT LUNAK"},{"p":"SMK AUDIO VIDEO"},{"p":"SMK TEKNIK AUDIO VIDEO"},{"p":"SMK TEKNIK INFORMATIKA"},{"p":"SMK TEKNIK INFORMASI DAN KOMUNIKASI"}],"kuota":{"umum":196,"disabilitas":4},"hal":13},
+ ]
+});

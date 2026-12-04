@@ -33,6 +33,8 @@ js/instansi/bgn.js             ← BGN: 511 entri (509 baris Lampiran + 1 disabi
 tools/build_data_bgn.py        ← skrip ekstraksi Lampiran BGN langsung dari PDF (pdfplumber); total divalidasi terhadap 1.618 dan per jabatan terhadap rekap; cum laude/disabilitas dipisah dari kuota umum per baris
 js/instansi/bpk.js             ← BPK: 206 baris penempatan, 14 jabatan, total 952 formasi (920 umum + 12 Papua + 20 disabilitas); jalur umum/Papua/disabilitas digabung per baris dalam `kuota`
 tools/build_data_bpk.py        ← skrip ekstraksi Lampiran 2 BPK langsung dari PDF (pdfplumber); total divalidasi terhadap 952 dan per jabatan/regional terhadap Lampiran 1
+js/instansi/bssn.js            ← BSSN: 1 jabatan (Pengadministrasi Perkantoran, lulusan SMA/MA/SMK), 200 formasi (196 umum + 4 disabilitas); prodi SMA/MA/SMK ada di filter jenjang
+tools/build_data_bssn.py       ← pembangkit data BSSN (diketik manual dari Lampiran I, total divalidasi 200)
 ```
 
 ## Menambah instansi baru

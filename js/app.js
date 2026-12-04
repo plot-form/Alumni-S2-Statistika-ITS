@@ -6,7 +6,7 @@ const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim
 const nf = n => n.toLocaleString('id-ID');
 const JALUR = { umum: 'Umum', cumlaude: 'Cum Laude', disabilitas: 'Disabilitas', papua: 'Putra/Putri Papua' };
 const JREV = Object.fromEntries(Object.entries(JALUR).map(([k, v]) => [v, k]));
-const JENJANG = ['D-III', 'D-IV', 'S-1', 'S-2', 'S-3', 'PROFESI', 'SPESIALIS', 'SUBSPESIALIS'];
+const JENJANG = ['SMA', 'MADRASAH ALIYAH', 'SMK', 'D-III', 'D-IV', 'S-1', 'S-2', 'S-3', 'PROFESI', 'SPESIALIS', 'SUBSPESIALIS'];
 const COLS = ['inst', 'jabatan', 'kual', 'place', 'jalur'];
 const KEY = 'cpns-alumni-v2';
 let S = { rows: [] }, ALL = [], BY = {}, F = { q: '', inst: '', jenis: '', jenjang: '', jalur: '', limit: 50 };
