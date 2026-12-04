@@ -16,7 +16,9 @@ css/style.css
 js/config.js                  ← daftar instansi yang dimuat
 js/app.js                     ← logika aplikasi (tidak perlu diubah per instansi)
 js/instansi/kemdiktisaintek.js ← data formasi 1 instansi = 1 file
+js/instansi/kemenag.js         ← Kemenag: 2.319 formasi dosen (5.711 umum + 117 disabilitas + 12 Papua)
 tools/extract_kemdiktisaintek.py ← skrip ekstraksi PDF → data
+tools/extract_kemenag.py, build_data_kemenag.py ← skrip ekstraksi Lampiran II Kemenag
 ```
 
 ## Menambah instansi baru

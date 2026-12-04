@@ -124,7 +124,7 @@ function renderRekap() {
 function filtered() {
   const t = norm(F.q).split(' ').filter(Boolean);
   return ALL.filter(f => (!F.inst || f.inst.id === F.inst) && (!F.jenis || f.jenis === F.jenis) && (!F.jalur || f.kuota[F.jalur] > 0) &&
-    (!F.jenjang || [...f.qs].some(p => p.toUpperCase().startsWith(F.jenjang + ' '))) && t.every(w => f.hay.includes(w)));
+    (!F.jenjang || [...f.qs].some(p => /^[ -]/.test(p.toUpperCase().slice(F.jenjang.length)) && p.toUpperCase().startsWith(F.jenjang))) && t.every(w => f.hay.includes(w)));
 }
 function card(f) {
   const P = S.rows.filter(r => r.key === f.key);
