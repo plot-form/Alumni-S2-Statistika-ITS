@@ -37,6 +37,8 @@ js/instansi/bssn.js            ← BSSN: 1 jabatan (Pengadministrasi Perkantoran
 tools/build_data_bssn.py       ← pembangkit data BSSN (diketik manual dari Lampiran I, total divalidasi 200)
 js/instansi/kejagung.js        ← Kejagung: DATA PARSIAL, 94 baris / 175 formasi dari Lampiran Kepmen PANRB 638/2026 (total resmi 1.660: 280 kesehatan + 1.380 teknis); PDF sumber hanya memuat 6 dari 69 halaman
 tools/build_data_kejagung.py   ← pembangkit data Kejagung (scan, diketik manual dari halaman yang ada); tambahkan baris di RAW_B / RAW_C saat PDF lengkap tersedia, lalu jalankan ulang
+js/instansi/kemenham.js        ← KEMENHAM: 8 jabatan, total 1.000 formasi (895 umum + 25 disabilitas + 10 cum laude + 70 Papua); penempatan hanya "Unit Pusat" / "Unit Pusat dan Wilayah" (tidak dirinci per unit)
+tools/build_data_kemenham.py   ← pembangkit data KEMENHAM (diketik manual dari Lampiran I, total divalidasi terhadap baris TOTAL 895/25/10/70)
 ```
 
 ## Menambah instansi baru
