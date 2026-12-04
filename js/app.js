@@ -29,14 +29,20 @@ function load(i = 0) {
   document.head.append(s);
 }
 function init() {
-  CPNS.data.forEach(d => d.formasi.forEach(f => {
-    f.key = d.meta.id + ':' + f.id; f.inst = d.meta;
-    f.total = Object.values(f.kuota).reduce((a, b) => a + b, 0);
-    f.place = [f.satker, f.unit].filter(Boolean).join(' › ') + (f.provinsi ? ` (${f.provinsi})` : '');
-    f.qs = new Set(f.kualifikasi.map(q => q.p));
-    f.hay = norm([f.jabatan, f.place, [...f.qs].join(' ')].join(' '));
-    ALL.push(f); BY[f.key] = f;
-  }));
+  CPNS.data.forEach(d => {
+    const QC = new Map();   // daftar kualifikasi yang sama dihitung sekali (instansi besar memakai kualSets + kq)
+    d.formasi.forEach(f => {
+      if (f.kq !== undefined) f.kualifikasi = d.kualSets[f.kq];
+      f.key = d.meta.id + ':' + f.id; f.inst = d.meta;
+      f.total = Object.values(f.kuota).reduce((a, b) => a + b, 0);
+      f.place = [f.satker, f.unit].filter(Boolean).join(' › ') + (f.provinsi ? ` (${f.provinsi})` : '');
+      let c = QC.get(f.kualifikasi);
+      if (!c) { const qs = new Set(f.kualifikasi.map(q => q.p)); c = { qs, txt: norm([...qs].join(' ')) }; QC.set(f.kualifikasi, c); }
+      f.qs = c.qs;
+      f.hay = norm([f.jabatan, f.place].join(' ')) + ' ' + c.txt;
+      ALL.push(f); BY[f.key] = f;
+    });
+  });
   const opt = (id, arr) => $(id).insertAdjacentHTML('beforeend', arr.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''));
   opt('#finst', CPNS.data.map(d => [d.meta.id, d.meta.singkatan]));
   opt('#fjenis', [...new Set(ALL.map(f => f.jenis))].map(j => [j, j]));

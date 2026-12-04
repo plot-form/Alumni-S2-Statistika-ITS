@@ -25,6 +25,10 @@ js/instansi/bps.js             ← BPS: 799 formasi (Pranata Komputer & Statisti
 tools/build_data_bps.py        ← skrip ekstraksi Lampiran 1 BPS (dari teks hasil konversi PDF; total divalidasi terhadap 7.285)
 js/instansi/bin.js             ← BIN: 232 formasi (300 orang, semua jalur umum); syarat khusus (jenis kelamin, TOEFL, dll.) ada di kolom syarat tiap kualifikasi
 tools/build_data_bin.py        ← skrip ekstraksi PDF scan BIN (OCR dirapikan, total divalidasi terhadap 300; sampel dicek ke gambar halaman)
+js/instansi/kemenhut.js        ← Kemenhut: 3.250 formasi (70.000 kuota: 69.274 umum, 26 disabilitas, 700 Papua); daftar kualifikasi dipakai bersama lewat kualSets + kq
+tools/extract_kemenhut.py, build_data_kemenhut.py ← skrip ekstraksi Lampiran Kemenhut (per 60 halaman, total divalidasi terhadap 69.274/26/700)
+js/instansi/bpkp.js            ← BPKP: 554 baris penempatan, 21 jabatan/sub-jabatan, total 2.007 formasi (1.966 umum + 41 disabilitas)
+tools/build_data_bpkp.py       ← skrip ekstraksi Lampiran I (kualifikasi) & II (penempatan) BPKP langsung dari PDF (pdfplumber); total divalidasi terhadap 2.007 dan per jabatan terhadap Lampiran I
 ```
 
 ## Menambah instansi baru
@@ -42,6 +46,8 @@ CPNS.register({
 });
 ```
 2. Tambahkan `'kemenkeu'` ke `INSTANSI_FILES` di `js/config.js`.
+
+Opsional (instansi besar): taruh `kualSets:[ [ {p:..}, .. ], .. ]` di sejajar `meta` lalu tulis `kq:<indeks>` di formasi sebagai pengganti `kualifikasi` agar file lebih kecil.
 
 Catatan: awali `kualifikasi.p` dengan jenjang (`D-III`, `D-IV`, `S-1`, `S-2`, `S-3`, `PROFESI`, `SPESIALIS`, `SUBSPESIALIS`) agar pencocokan prodi bekerja. `id` harus unik per instansi.
 
