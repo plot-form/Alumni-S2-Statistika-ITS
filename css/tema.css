@@ -1,0 +1,29 @@
+/* Tampilan "Kampus" (banner biru tua, aksen kuning). Aktif lewat <html data-tema="kampus"> di index.html. */
+html[data-tema] body{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+html[data-tema] h1{font-weight:800;letter-spacing:-.02em;font-size:1.55rem}
+html[data-tema] .card,html[data-tema] .tw{background:var(--card);border-radius:var(--r);box-shadow:var(--sh)}
+html[data-tema] .card{border-color:var(--bd)}
+html[data-tema] .tw{border:1px solid var(--bd);padding:4px 8px}
+html[data-tema] button,html[data-tema] .btn,html[data-tema] input,html[data-tema] select{border-radius:var(--ri);transition:border-color .15s,box-shadow .15s,background .15s}
+html[data-tema] input:focus,html[data-tema] select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent)}
+html[data-tema] th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:700;padding:10px 6px}
+html[data-tema] tbody tr:hover{background:var(--hv)}
+html[data-tema] #tbl td{padding:6px 4px}
+html[data-tema] nav{gap:4px;background:var(--card);border:1px solid var(--bd);border-radius:calc(var(--ri) + 4px);padding:4px;margin-top:12px}
+html[data-tema] nav button{border:0;background:transparent;color:var(--mu);font-weight:600;padding:9px 10px}
+html[data-tema] nav button:hover{color:var(--tx)}
+html[data-tema] nav .on{background:var(--ac);color:var(--onac);box-shadow:0 2px 8px color-mix(in srgb,var(--ac) 35%,transparent)}
+html[data-tema] .chip{border-radius:99px;padding:2px 10px}
+html[data-tema] .badge{background:color-mix(in srgb,var(--ac) 10%,transparent);border-color:transparent;color:var(--ac);font-weight:600}
+html[data-tema] .addf input{padding:10px 14px}
+html[data-tema] .addf button{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weight:600}
+
+html[data-tema=kampus]{--bg:#f4f6fa;--card:#fff;--tx:#14213d;--mu:#5d6b85;--bd:#dde3ee;--ac:#1e40af;--onac:#fff;--ok:#15803d;--bad:#b91c1c;--hv:#f2f5fb;--r:10px;--ri:8px;--sh:0 1px 3px rgba(20,33,61,.08)}
+html[data-tema=kampus] header{max-width:none;padding:18px 24px 14px;background:linear-gradient(135deg,#0b1f4d,#1e40af);color:#fff;border-bottom:4px solid #f5b301}
+html[data-tema=kampus] header h1{color:#fff}
+html[data-tema=kampus] header .muted{color:rgba(255,255,255,.78)}
+html[data-tema=kampus] nav{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
+html[data-tema=kampus] nav button{color:rgba(255,255,255,.8)}
+html[data-tema=kampus] nav button:hover{color:#fff}
+html[data-tema=kampus] nav .on{background:#f5b301;color:#14213d;box-shadow:none}
+html[data-tema=kampus] .addf button{background:#1e40af}
