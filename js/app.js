@@ -304,6 +304,14 @@ function similarName(a, b) {   // a, b sudah dinormalkan dan berbeda
   const m = Math.min(a.length, b.length);
   return m >= 5 && lev(a, b) <= (m >= 12 ? 2 : 1);                    // salah ketik
 }
+let SIMKEY = null, SIMPAIRS = [];   // hasil perbandingan nama disimpan selama daftar nama tidak berubah (O(n²) bila dihitung tiap perubahan)
+function similarPairs(names) {
+  const key = names.join('\u0001');
+  if (key === SIMKEY) return SIMPAIRS;
+  const out = [];
+  if (names.length <= 600) for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) if (similarName(names[i], names[j])) out.push([names[i], names[j]]);
+  SIMKEY = key; return (SIMPAIRS = out);
+}
 function warnings() {
   const W = [], byKey = {}, byNama = {};
   S.rows.forEach(r => { (byNama[pn(r)] = byNama[pn(r)] || []).push(r); if (BY[r.key]) (byKey[r.key] = byKey[r.key] || []).push(r); });
@@ -321,9 +329,8 @@ function warnings() {
     for (const [k, m] of Object.entries(seen)) if (m.length > 1) { const f = BY[k]; W.push({ lvl: 'bad', ids: m.map(r => r.id), t: `<b>${esc(m[0].nama)}</b> memilih formasi yang sama ${m.length}×: ${esc(f.jabatan)} · ${esc(f.inst.singkatan)} No. ${f.id}` }); }
   }
   // 3. nama mirip (kemungkinan alumni yang sama ditulis dua kali)
-  const names = Object.keys(byNama);
-  if (names.length <= 600) for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) if (similarName(names[i], names[j]))
-    W.push({ lvl: 'warn', ids: [byNama[names[i]][0].id], t: `Nama mirip: “${esc(byNama[names[i]][0].nama)}” dan “${esc(byNama[names[j]][0].nama)}” — jika orang yang sama, samakan penulisannya agar tidak terhitung dua alumni` });
+  similarPairs(Object.keys(byNama)).forEach(([a, b]) => { if (byNama[a] && byNama[b])
+    W.push({ lvl: 'warn', ids: [byNama[a][0].id], t: `Nama mirip: “${esc(byNama[a][0].nama)}” dan “${esc(byNama[b][0].nama)}” — jika orang yang sama, samakan penulisannya agar tidak terhitung dua alumni` }); });
   // 4. satu alumni terplot di beberapa formasi berbeda
   for (const rs of Object.values(byNama)) {
     const ks = [...new Set(rs.filter(r => BY[r.key]).map(r => r.key))];
@@ -342,10 +349,13 @@ function renderWarn() {
   if (W.length) {
     const sum = [nb && `<span class="t-bad">⚠️ ${nb} konflik</span>`, nw && `<span class="t-wr">${nw} peringatan</span>`, ni && `<span class="muted">${ni} info</span>`].filter(Boolean).join(' · ');
     const tg = { bad: ['t-bad', 'Konflik'], warn: ['t-wr', 'Cek'], info: ['t-in', 'Info'] };
-    const li = [...by('bad'), ...by('warn'), ...by('info')].map(w => `<li><span class="tg ${tg[w.lvl][0]}">${tg[w.lvl][1]}</span><span>${w.t} <button type="button" class="lk" data-go="${esc(w.ids[0])}">lihat baris</button></span></li>`).join('');
+    const all = [...by('bad'), ...by('warn'), ...by('info')], MAXW = 40;
+    const li = all.slice(0, MAXW).map(w => `<li><span class="tg ${tg[w.lvl][0]}">${tg[w.lvl][1]}</span><span>${w.t} <button type="button" class="lk" data-go="${esc(w.ids[0])}">lihat baris</button></span></li>`).join('') + (all.length > MAXW ? `<li class="muted">… dan ${nf(all.length - MAXW)} lainnya (selesaikan yang di atas dulu)</li>` : '');
     h = `<details class="warn ${nb ? 'w-bad' : nw ? 'w-mid' : ''}"${(WOPEN === null ? nb > 0 : WOPEN) ? ' open' : ''}><summary>${sum}</summary><ul>${li}</ul></details>`;
   }
-  ['#warnA', '#warnR'].forEach(id => { const el = $(id); if (el && el.innerHTML !== h) el.innerHTML = h; });
+  if (h === renderWarn.last) return;   // isi sama: jangan gambar ulang (tombol yang sedang diklik tidak ikut diganti)
+  renderWarn.last = h;
+  ['#warnA', '#warnR'].forEach(id => { const el = $(id); if (el) el.innerHTML = h; });
 }
 function gotoRow(id) {
   tab('alumni');
@@ -575,7 +585,7 @@ $('#imp').onchange = e => {
   rd.readAsText(e.target.files[0]); e.target.value = '';
 };
 $('#note').textContent = API
-  ? 'Data disimpan di Google Sheet (dibagikan ke semua pengisi); salinan juga ada di browser.'
-  : 'Data tersimpan di browser ini saja (localStorage), tidak dikirim ke server.';
+  ? 'Data disimpan di Google Sheet.'
+  : 'Data tersimpan di browser (localStorage), tidak dikirim ke server.';
 load();
 tab('alumni');
