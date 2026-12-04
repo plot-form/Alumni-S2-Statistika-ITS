@@ -345,6 +345,6 @@ $('#imp').onchange = e => {
   rd.readAsText(e.target.files[0]); e.target.value = '';
 };
 $('#note').textContent = API
-  ? 'Data disimpan di Google Sheet (dibagikan ke semua pengisi); salinan juga ada di browser ini.'
+  ? 'Data disimpan di Google Sheet (dibagikan ke semua pengisi); salinan juga ada di browser.'
   : 'Data tersimpan di browser ini saja (localStorage), tidak dikirim ke server.';
 load();
