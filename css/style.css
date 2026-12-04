@@ -34,5 +34,5 @@ header,main{max-width:none;padding:12px 24px}
 #tbl{min-width:0;table-layout:fixed}
 #tbl input{min-width:0;text-overflow:ellipsis}#tbl td:first-child input{min-width:0}.st{min-width:0}
 #tbl th:nth-child(1){width:12%}#tbl th:nth-child(2){width:12%}#tbl th:nth-child(3){width:16%}#tbl th:nth-child(4){width:16%}
-#tbl th:nth-child(5){width:18%}#tbl th:nth-child(6){width:8%}#tbl th:nth-child(7){width:14%}#tbl th:nth-child(8){width:4%}
+#tbl th:nth-child(5){width:15%}#tbl th:nth-child(6){width:8%}#tbl th:nth-child(7){width:14%}#tbl th:nth-child(8){width:7%}
 }

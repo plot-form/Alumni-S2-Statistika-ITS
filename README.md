@@ -7,7 +7,7 @@ Web statis (tanpa build) untuk memetakan alumni yang akan mendaftar CPNS ke form
 2. Settings → Pages → Source: *Deploy from a branch* → branch `main`, folder `/ (root)`.
 3. Buka `https://<username>.github.io/<nama-repo>/`.
 
-> Beranda berupa tabel alumni: ketik nama, lalu kolom Instansi, Jabatan, Kualifikasi, Penempatan, Jalur diisi dengan memilih dari daftar yang diambil dari file `js/instansi/*.js`. Data alumni disimpan di localStorage browser masing-masing (tidak ikut ke repo). Pakai **Export JSON** / **Import JSON** untuk cadangan atau berbagi antar pengurus.
+> Beranda berupa tabel alumni: ketik nama, lalu kolom Instansi, Jabatan, Kualifikasi, Penempatan, Jalur diisi dengan memilih dari daftar yang diambil dari file `js/instansi/*.js`. Satu alumni bisa punya beberapa pilihan formasi: klik **＋** di barisnya (atau ketik nama yang sama lagi) dan pilihan baru muncul di bawah namanya sebagai "Pilihan 2, 3, …". Alumni dikenali dari **nama** (huruf besar/kecil diabaikan), jadi dua orang bernama sama akan dianggap satu orang. Kuota dihitung per alumni unik, bukan per baris. Data alumni disimpan di localStorage browser masing-masing (tidak ikut ke repo). Pakai **Export JSON** / **Import JSON** untuk cadangan atau berbagi antar pengurus.
 
 ## Struktur
 ```

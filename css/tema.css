@@ -27,3 +27,8 @@ html[data-tema=kampus] nav button{color:rgba(255,255,255,.8)}
 html[data-tema=kampus] nav button:hover{color:#fff}
 html[data-tema=kampus] nav .on{background:#f5b301;color:#14213d;box-shadow:none}
 html[data-tema=kampus] .addf button{background:#1e40af}
+.pil{display:block;font-size:.72rem;color:var(--mu);padding:3px 4px 0}
+tr.multi td{background:color-mix(in srgb,var(--ac) 4%,transparent)}
+tr.multi.first td{border-top:2px solid color-mix(in srgb,var(--ac) 25%,transparent)}
+tr.multi td:first-child{box-shadow:inset 3px 0 0 #f5b301}
+.act{white-space:nowrap}.act button{padding:5px 9px}
