@@ -19,6 +19,8 @@ js/instansi/kemdiktisaintek.js ← data formasi 1 instansi = 1 file
 js/instansi/kemenag.js         ← Kemenag: 2.319 formasi dosen (5.711 umum + 117 disabilitas + 12 Papua)
 tools/extract_kemdiktisaintek.py ← skrip ekstraksi PDF → data
 tools/extract_kemenag.py, build_data_kemenag.py ← skrip ekstraksi Lampiran II Kemenag
+js/instansi/polri.js           ← Polri: 605 formasi (722 umum, 9 cum laude, 15 disabilitas, 4 Papua)
+tools/build_data_polri.py      ← skrip ekstraksi Lampiran A Polri (item 1-5 & 603-605 dari halaman scan ditranskripsi manual)
 ```
 
 ## Menambah instansi baru
