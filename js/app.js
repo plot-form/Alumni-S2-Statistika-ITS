@@ -196,36 +196,10 @@ dd.id = 'dd'; dd.hidden = true;
 dd.innerHTML = '<div class="dd-h"><b id="dd-t"></b><button type="button" id="dd-x" aria-label="Tutup">✕</button></div><input id="dd-q" type="search" placeholder="Cari…" autocomplete="off"><ul id="dd-l" role="listbox"></ul>';
 document.body.append(dd);
 const D = { inp: null, items: [], act: -1, sheet: false };
-// Info kuota per pilihan di menu: jumlah formasi, kuota, dan yang sudah terisi alumni LAIN (alumni ini tidak dihitung).
-// Bila kolom Jalur sudah dipilih, kuota dihitung untuk jalur itu saja; bila belum, semua jalur.
-function usedMap(excl) {
-  const m = new Map();
-  S.rows.forEach(x => { if (!BY[x.key] || pn(x) === excl) return; const id = x.key + '|' + JREV[x.jalur]; let st = m.get(id); if (!st) m.set(id, st = new Set()); st.add(pn(x)); });
-  return m;
-}
-function optInfo(r, col) {
-  const U = usedMap(pn(r)), jk0 = JREV[r.jalur] || '', M = new Map(), us = (f, j) => (U.get(f.key + '|' + j) || { size: 0 }).size;
-  const add = (o, f, jk) => {
-    let q = 0, u = 0;
-    if (jk) { q = f.kuota[jk] || 0; u = us(f, jk); } else for (const j in f.kuota) { q += f.kuota[j]; u += us(f, j); }
-    let e = M.get(o); if (!e) M.set(o, e = { n: 0, q: 0, u: 0 });
-    e.n++; e.q += q; e.u += u;
-  };
-  for (const f of cands(r, col)) {
-    if (col === 'inst') add(f.inst.singkatan, f, jk0);
-    else if (col === 'jabatan') add(f.jabatan, f, jk0);
-    else if (col === 'place') add(f.place, f, jk0);
-    else if (col === 'kual') f.qs.forEach(x => add(x, f, jk0));
-    else for (const j in f.kuota) add(JALUR[j], f, j);
-  }
-  return M;
-}
-const qtag = e => { const s = e.q - e.u; return `<span class="qt ${s <= 0 ? 'q-full' : 'q-ok'}" title="Kuota ${e.q}, sudah terisi alumni lain ${e.u}">${e.n > 1 ? nf(e.n) + ' formasi · ' : ''}${s <= 0 ? 'penuh' : 'sisa'} ${Math.max(s, 0)}/${nf(e.q)}</span>`; };
 function ddItems(q) {
   const r = rowOf(D.inp), c = D.inp.dataset.c, t = norm(q).split(' ').filter(Boolean);
   const m = o => { const n = norm(o); return t.every(w => n.includes(w)); };
-  D.info = optInfo(r, c);
-  const ok = [...D.info.keys()].sort().filter(m), okSet = new Set(ok);
+  const ok = opts(r, c).filter(m), okSet = new Set(ok);
   const rest = allOpts(c).filter(o => !okSet.has(o) && m(o));
   return { ok, rest };
 }
@@ -235,7 +209,7 @@ function ddRender() {
   D.items = [];
   let h = '';
   if (cur) { D.items.push(''); h += '<li class="clr" data-i="0">✕ Kosongkan kolom ini</li>'; }
-  const add = (arr, other) => arr.slice(0, Math.max(0, LIM - D.items.length)).forEach(o => { D.items.push(o); h += `<li data-i="${D.items.length - 1}"${other ? ' class="other"' : ''}${o === cur ? ' aria-selected="true"' : ''}>${!other && D.info.has(o) ? qtag(D.info.get(o)) : ''}${esc(o)}</li>`; });
+  const add = (arr, other) => arr.slice(0, Math.max(0, LIM - D.items.length)).forEach(o => { D.items.push(o); h += `<li data-i="${D.items.length - 1}"${other ? ' class="other"' : ''}${o === cur ? ' aria-selected="true"' : ''}>${esc(o)}</li>`; });
   add(ok, false);
   if (rest.length && D.items.length < LIM) { h += '<li class="sep">Pilihan lain — memilihnya mengosongkan kolom yang tidak cocok</li>'; add(rest, true); }
   const n = ok.length + rest.length;

@@ -90,7 +90,3 @@ body.dd-open{overflow:hidden}
 .t-bad{color:var(--bad)}.t-wr{color:#b45309}.t-in{color:var(--mu)}
 @media(prefers-color-scheme:dark){.t-wr{color:#fbbf24}}
 .warn button.lk{border:0;background:none;padding:0;margin-left:4px;color:var(--ac);text-decoration:underline;cursor:pointer;font-size:.8rem}
-
-/* sisa kuota di menu pilihan */
-#dd-l li .qt{float:right;margin:0 0 0 10px;font-size:.7rem;font-weight:600;border-radius:99px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
-#dd-l li .q-ok{color:var(--ok)}#dd-l li .q-full{color:var(--bad)}
