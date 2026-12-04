@@ -48,6 +48,7 @@ function init() {
   opt('#fjenis', [...new Set(ALL.map(f => f.jenis))].map(j => [j, j]));
   opt('#fjenjang', JENJANG.map(j => [j, j]));
   opt('#fjalur', Object.entries(JALUR));
+  opt('#ainst', CPNS.data.map(d => [d.meta.singkatan, d.meta.singkatan]));
   S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; });
   renderLogos();
   renderAll();
@@ -128,12 +129,29 @@ function status(r) {
 }
 
 /* ---------- tabel alumni (beranda) ---------- */
-const rowHtml = (r, i = 0, n = 1) => `<tr data-id="${r.id}"${n > 1 ? ` class="multi${i ? '' : ' first'}"` : ''}><td>` +
+const BADIDS = new Set(), ISSUE = new Set();   // id baris yang konflik (merah) / konflik+peringatan (untuk filter); diisi oleh renderWarn()
+const rowHtml = (r, i = 0, n = 1) => { const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
   (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}">${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + `</td>` +
   COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
-  `<td class="st">${status(r)}</td><td class="act"><button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini">＋</button> <button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`;
+  `<td class="st">${status(r)}</td><td class="act"><button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini">＋</button> <button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`; };
+/* ---------- pencarian & filter Daftar Alumni (per alumni; pilihan formasi lain ikut tampil) ---------- */
+const FA = { q: '', inst: '', st: '' };
+const rowOver = r => { const f = BY[r.key]; return !!f && cnt(r.key, r.jalur) > (f.kuota[JREV[r.jalur]] || 0); };
+const stateOk = (r, st) => st === 'belum' ? !BY[r.key] : st === 'ok' ? !!BY[r.key] && !rowOver(r) : st === 'over' ? rowOver(r) : st === 'masalah' ? ISSUE.has(r.id) : true;
+function gMatch(g) {
+  if (FA.inst && !g.some(r => r.inst === FA.inst)) return false;
+  if (FA.st && !g.some(r => stateOk(r, FA.st))) return false;
+  if (FA.q) { const hay = norm(g.map(r => [r.nama, r.inst, r.jabatan, r.kual, r.place, r.jalur].join(' ')).join(' ')); if (!norm(FA.q).split(' ').every(w => hay.includes(w))) return false; }
+  return true;
+}
+const filtOn = () => !!(FA.q || FA.inst || FA.st);
+function syncFilterUI() { $('#aq').value = FA.q; $('#ainst').value = FA.inst; $('#ast').value = FA.st; }
 function renderTable() {
-  $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
+  const all = alumniGroups(), vis = all.filter(gMatch), on = filtOn();
+  $('#tb').innerHTML = vis.map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') ||
+    `<tr><td colspan="8" class="empty">${all.length ? 'Tidak ada alumni yang cocok dengan pencarian / filter.' : 'Belum ada alumni. Ketik nama di atas lalu Enter.'}</td></tr>`;
+  $('#acount').textContent = all.length ? (on ? `Menampilkan ${vis.length} dari ${all.length} alumni` : `${all.length} alumni`) : '';
+  $('#areset').hidden = !on;
 }
 /* ---------- urutan (Daftar Alumni & Rekap Plot): kriteria + arah naik/turun, diingat di browser ---------- */
 const SORT = { alumni: { k: '', d: 'asc' }, rekap: { k: '', d: 'asc' } };
@@ -181,6 +199,7 @@ function syncAll() {
     tr.querySelector('.st').innerHTML = status(r);
   });
   stats(); renderRekap(); renderList();
+  $$('#tb tr[data-id]').forEach(tr => tr.classList.toggle('conf', BADIDS.has(tr.dataset.id)));
 }
 /* ---------- menu pilihan buatan (pengganti <datalist>) ----------
    PC   : popup di bawah kolom, bisa diketik, panah atas/bawah + Enter.
@@ -194,10 +213,36 @@ dd.id = 'dd'; dd.hidden = true;
 dd.innerHTML = '<div class="dd-h"><b id="dd-t"></b><button type="button" id="dd-x" aria-label="Tutup">✕</button></div><input id="dd-q" type="search" placeholder="Cari…" autocomplete="off"><ul id="dd-l" role="listbox"></ul>';
 document.body.append(dd);
 const D = { inp: null, items: [], act: -1, sheet: false };
+// Info kuota per pilihan di menu: jumlah formasi, kuota, dan yang sudah terisi alumni LAIN (alumni ini tidak dihitung).
+// Bila kolom Jalur sudah dipilih, kuota dihitung untuk jalur itu saja; bila belum, semua jalur.
+function usedMap(excl) {
+  const m = new Map();
+  S.rows.forEach(x => { if (!BY[x.key] || pn(x) === excl) return; const id = x.key + '|' + JREV[x.jalur]; let st = m.get(id); if (!st) m.set(id, st = new Set()); st.add(pn(x)); });
+  return m;
+}
+function optInfo(r, col) {
+  const U = usedMap(pn(r)), jk0 = JREV[r.jalur] || '', M = new Map(), us = (f, j) => (U.get(f.key + '|' + j) || { size: 0 }).size;
+  const add = (o, f, jk) => {
+    let q = 0, u = 0;
+    if (jk) { q = f.kuota[jk] || 0; u = us(f, jk); } else for (const j in f.kuota) { q += f.kuota[j]; u += us(f, j); }
+    let e = M.get(o); if (!e) M.set(o, e = { n: 0, q: 0, u: 0 });
+    e.n++; e.q += q; e.u += u;
+  };
+  for (const f of cands(r, col)) {
+    if (col === 'inst') add(f.inst.singkatan, f, jk0);
+    else if (col === 'jabatan') add(f.jabatan, f, jk0);
+    else if (col === 'place') add(f.place, f, jk0);
+    else if (col === 'kual') f.qs.forEach(x => add(x, f, jk0));
+    else for (const j in f.kuota) add(JALUR[j], f, j);
+  }
+  return M;
+}
+const qtag = e => { const s = e.q - e.u; return `<span class="qt ${s <= 0 ? 'q-full' : 'q-ok'}" title="Kuota ${e.q}, sudah terisi alumni lain ${e.u}">${e.n > 1 ? nf(e.n) + ' formasi · ' : ''}${s <= 0 ? 'penuh' : 'sisa'} ${Math.max(s, 0)}/${nf(e.q)}</span>`; };
 function ddItems(q) {
   const r = rowOf(D.inp), c = D.inp.dataset.c, t = norm(q).split(' ').filter(Boolean);
   const m = o => { const n = norm(o); return t.every(w => n.includes(w)); };
-  const ok = opts(r, c).filter(m), okSet = new Set(ok);
+  D.info = optInfo(r, c);
+  const ok = [...D.info.keys()].sort().filter(m), okSet = new Set(ok);
   const rest = allOpts(c).filter(o => !okSet.has(o) && m(o));
   return { ok, rest };
 }
@@ -207,7 +252,7 @@ function ddRender() {
   D.items = [];
   let h = '';
   if (cur) { D.items.push(''); h += '<li class="clr" data-i="0">✕ Kosongkan kolom ini</li>'; }
-  const add = (arr, other) => arr.slice(0, Math.max(0, LIM - D.items.length)).forEach(o => { D.items.push(o); h += `<li data-i="${D.items.length - 1}"${other ? ' class="other"' : ''}${o === cur ? ' aria-selected="true"' : ''}>${esc(o)}</li>`; });
+  const add = (arr, other) => arr.slice(0, Math.max(0, LIM - D.items.length)).forEach(o => { D.items.push(o); h += `<li data-i="${D.items.length - 1}"${other ? ' class="other"' : ''}${o === cur ? ' aria-selected="true"' : ''}>${!other && D.info.has(o) ? qtag(D.info.get(o)) : ''}${esc(o)}</li>`; });
   add(ok, false);
   if (rest.length && D.items.length < LIM) { h += '<li class="sep">Pilihan lain — memilihnya mengosongkan kolom yang tidak cocok</li>'; add(rest, true); }
   const n = ok.length + rest.length;
@@ -286,6 +331,72 @@ if (window.visualViewport) ['resize', 'scroll'].forEach(ev => visualViewport.add
 function stats() {
   const q = ALL.reduce((s, f) => s + f.total, 0);
   $('#stat').textContent = `${CPNS.data.length} instansi · ${nf(ALL.length)} formasi · ${nf(q)} kuota · ${dn(S.rows)} alumni (${dn(S.rows.filter(r => r.key))} terplot)${S.rows.length > dn(S.rows) ? ` · ${S.rows.length} pilihan formasi` : ''}`;
+  renderWarn();
+}
+
+/* ---------- peringatan duplikat & konflik ---------- */
+const lev = (a, b) => {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const d = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } }
+  return d[b.length];
+};
+function similarName(a, b) {   // a, b sudah dinormalkan dan berbeda
+  const ta = a.split(' '), tb = b.split(' '), [sh, lo] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+  if (sh.length >= 2 && sh.every(w => lo.includes(w))) return true;   // "Budi Santoso" ~ "Budi Santoso Putra"
+  const m = Math.min(a.length, b.length);
+  return m >= 5 && lev(a, b) <= (m >= 12 ? 2 : 1);                    // salah ketik
+}
+function warnings() {
+  const W = [], byKey = {}, byNama = {};
+  S.rows.forEach(r => { (byNama[pn(r)] = byNama[pn(r)] || []).push(r); if (BY[r.key]) (byKey[r.key] = byKey[r.key] || []).push(r); });
+  // 1. melebihi kuota (per jalur)
+  for (const [k, rs] of Object.entries(byKey)) {
+    const f = BY[k];
+    for (const j of Object.keys(JALUR)) {
+      const m = rs.filter(r => r.jalur === JALUR[j]), c = dn(m), q = f.kuota[j] || 0;
+      if (c > q) W.push({ lvl: 'bad', ids: m.map(r => r.id), t: `<b>${esc(f.jabatan)}</b> · ${esc(f.inst.singkatan)} No. ${f.id} <span class="muted">(${esc(f.place)})</span> — jalur ${JALUR[j]}: ${c} alumni untuk kuota ${q} (${esc([...new Set(m.map(r => r.nama))].join(', '))})` });
+    }
+  }
+  // 2. alumni yang sama memilih formasi yang sama lebih dari sekali
+  for (const rs of Object.values(byNama)) {
+    const seen = {}; rs.forEach(r => { if (BY[r.key]) (seen[r.key] = seen[r.key] || []).push(r); });
+    for (const [k, m] of Object.entries(seen)) if (m.length > 1) { const f = BY[k]; W.push({ lvl: 'bad', ids: m.map(r => r.id), t: `<b>${esc(m[0].nama)}</b> memilih formasi yang sama ${m.length}×: ${esc(f.jabatan)} · ${esc(f.inst.singkatan)} No. ${f.id}` }); }
+  }
+  // 3. nama mirip (kemungkinan alumni yang sama ditulis dua kali)
+  const names = Object.keys(byNama);
+  if (names.length <= 600) for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) if (similarName(names[i], names[j]))
+    W.push({ lvl: 'warn', ids: [byNama[names[i]][0].id], t: `Nama mirip: “${esc(byNama[names[i]][0].nama)}” dan “${esc(byNama[names[j]][0].nama)}” — jika orang yang sama, samakan penulisannya agar tidak terhitung dua alumni` });
+  // 4. satu alumni terplot di beberapa formasi berbeda
+  for (const rs of Object.values(byNama)) {
+    const ks = [...new Set(rs.filter(r => BY[r.key]).map(r => r.key))];
+    if (ks.length > 1) W.push({ lvl: 'info', ids: [rs[0].id], t: `<b>${esc(rs[0].nama)}</b> terplot di ${ks.length} formasi berbeda — dihitung terisi di masing-masing formasi (pilihan cadangan?)` });
+  }
+  return W;
+}
+let WOPEN = null;   // null = otomatis (terbuka jika ada konflik); true/false = pilihan pengguna
+document.addEventListener('click', e => { const sm = e.target.closest('details.warn > summary'); if (sm) WOPEN = !sm.parentElement.open; });
+function renderWarn() {
+  const W = warnings(), by = l => W.filter(w => w.lvl === l);
+  BADIDS.clear(); ISSUE.clear();
+  W.forEach(w => { if (w.lvl !== 'info') w.ids.forEach(i => ISSUE.add(i)); if (w.lvl === 'bad') w.ids.forEach(i => BADIDS.add(i)); });
+  const nb = by('bad').length, nw = by('warn').length, ni = by('info').length;
+  let h = '';
+  if (W.length) {
+    const sum = [nb && `<span class="t-bad">⚠️ ${nb} konflik</span>`, nw && `<span class="t-wr">${nw} peringatan</span>`, ni && `<span class="muted">${ni} info</span>`].filter(Boolean).join(' · ');
+    const tg = { bad: ['t-bad', 'Konflik'], warn: ['t-wr', 'Cek'], info: ['t-in', 'Info'] };
+    const li = [...by('bad'), ...by('warn'), ...by('info')].map(w => `<li><span class="tg ${tg[w.lvl][0]}">${tg[w.lvl][1]}</span><span>${w.t} <button type="button" class="lk" data-go="${esc(w.ids[0])}">lihat baris</button></span></li>`).join('');
+    h = `<details class="warn ${nb ? 'w-bad' : nw ? 'w-mid' : ''}"${(WOPEN === null ? nb > 0 : WOPEN) ? ' open' : ''}><summary>${sum}</summary><ul>${li}</ul></details>`;
+  } else if (S.rows.length) h = '<p class="muted">✓ Tidak ada konflik kuota, duplikat, atau nama mirip.</p>';
+  ['#warnA', '#warnR'].forEach(id => { const el = $(id); if (el && el.innerHTML !== h) el.innerHTML = h; });
+}
+function gotoRow(id) {
+  tab('alumni');
+  let tr = $(`#tb tr[data-id="${id}"]`);
+  if (!tr) { FA.q = FA.inst = FA.st = ''; syncFilterUI(); renderTable(); tr = $(`#tb tr[data-id="${id}"]`); }
+  if (!tr) return;
+  tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash');
 }
 
 /* ---------- rekap ---------- */
@@ -455,6 +566,7 @@ async function pull(first) {
 /* ---------- event ---------- */
 document.addEventListener('click', e => {
   const lg = e.target.closest('#logos [data-inst]'); if (lg) return gotoInstansi(lg.dataset.inst);
+  const go = e.target.closest('[data-go]'); if (go) return gotoRow(go.dataset.go);
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
   if (t.dataset.tab) return tab(t.dataset.tab);
   const a = t.dataset.act;
@@ -483,9 +595,17 @@ document.addEventListener('change', e => {
 });
 $('#addf').addEventListener('submit', e => {
   e.preventDefault();
-  const r = { id: uid(), nama: $('#nn').value.trim() }; fill(r);
-  S.rows.push(r); save(); push(r); $('#nn').value = ''; renderAll();
+  const r = { id: uid(), nama: $('#nn').value.trim() }; if (!r.nama) return;
+  const ada = grp(r);
+  if (ada.length && !confirm(`“${ada[0].nama}” sudah ada di daftar. Tambahkan sebagai pilihan formasi ke-${ada.length + 1} untuk alumni yang sama?\n\n(Batal = tidak menambah. Jika ini orang berbeda, tambahkan pembeda pada nama.)`)) return;
+  fill(r); S.rows.push(r); save(); push(r); $('#nn').value = '';
+  FA.q = FA.inst = FA.st = ''; syncFilterUI();   // pastikan baris baru tidak tersembunyi oleh filter
+  renderAll();
 });
+$('#aq').addEventListener('input', e => { FA.q = e.target.value; renderTable(); });
+$('#ainst').addEventListener('change', e => { FA.inst = e.target.value; renderTable(); });
+$('#ast').addEventListener('change', e => { FA.st = e.target.value; renderTable(); });
+$('#areset').onclick = () => { FA.q = FA.inst = FA.st = ''; syncFilterUI(); renderTable(); };
 $('#more').onclick = () => { F.limit += 50; renderList(); };
 [['#fq', 'q'], ['#finst', 'inst'], ['#fjenis', 'jenis'], ['#fjenjang', 'jenjang'], ['#fjalur', 'jalur']].forEach(([s, k]) =>
   $(s).addEventListener(k === 'q' ? 'input' : 'change', e => { F[k] = e.target.value; F.limit = 50; renderList(); }));

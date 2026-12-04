@@ -32,3 +32,8 @@ tr.multi td{background:color-mix(in srgb,var(--ac) 4%,transparent)}
 tr.multi.first td{border-top:2px solid color-mix(in srgb,var(--ac) 25%,transparent)}
 tr.multi td:first-child{box-shadow:inset 3px 0 0 #f5b301}
 .act{white-space:nowrap}.act button{padding:5px 9px}
+
+tr.conf td{background:color-mix(in srgb,var(--bad) 8%,transparent)}
+tr.conf td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+tr.flash td{animation:flbg 1.8s ease-out}
+@keyframes flbg{0%,55%{background:color-mix(in srgb,#f5b301 45%,transparent)}100%{background:transparent}}

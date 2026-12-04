@@ -30,6 +30,14 @@
       <button>+ Tambah</button>
     </form>
     <p class="muted">Isi kolom lain dengan mengetik lalu memilih dari daftar yang muncul. Pilihan di satu kolom otomatis menyaring kolom lainnya; kolom yang hanya punya satu pilihan terisi sendiri.</p>
+    <div id="warnA"></div>
+    <div class="filtbar">
+      <input id="aq" type="search" placeholder="Cari nama, instansi, jabatan, prodi, penempatan…" autocomplete="off" aria-label="Cari alumni">
+      <select id="ainst" aria-label="Filter instansi"><option value="">Semua instansi</option></select>
+      <select id="ast" aria-label="Filter status"><option value="">Semua status</option><option value="belum">Belum lengkap / belum terplot</option><option value="ok">Terplot (dalam kuota)</option><option value="over">Melebihi kuota</option><option value="masalah">Ada konflik / peringatan</option></select>
+      <button type="button" id="areset" hidden>Reset</button>
+    </div>
+    <p id="acount" class="muted"></p>
     <div id="sortA"></div>
     <div class="tw"><table id="tbl"><thead><tr><th>Nama</th><th>Instansi / Kementerian</th><th>Jabatan</th><th>Kualifikasi (prodi)</th><th>Penempatan</th><th>Jalur</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
     <p><button data-act="xlsx">Download Excel</button> <button data-act="export">Export JSON</button> <label class="btn">Import JSON<input id="imp" type="file" accept=".json" hidden></label>
@@ -38,6 +46,7 @@
 
   <section id="rekap" hidden>
     <p><button data-act="xlsx">Download Excel</button> <button data-act="csv">Download CSV</button></p>
+    <div id="warnR"></div>
     <div id="sortR"></div>
     <div id="rkp"></div>
   </section>
