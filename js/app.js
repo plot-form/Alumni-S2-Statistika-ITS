@@ -228,7 +228,7 @@ function ddPlace() {
 }
 function ddOpen(inp) {
   if (!dd.hidden && D.inp === inp) return;
-  D.inp = inp; D.q = ''; D.sheet = MOB();
+  D.inp = inp; D.q = ''; D.sheet = MOB(); D.rid = inp.closest('tr').dataset.id; D.col = inp.dataset.c;
   dd.className = D.sheet ? 'sheet' : 'pop';
   $('#dd-t').textContent = COLNAME[inp.dataset.c];
   $('#dd-q').value = '';
@@ -237,7 +237,9 @@ function ddOpen(inp) {
 }
 function ddClose() { dd.hidden = true; document.body.classList.remove('dd-open'); D.inp = null; }
 function ddPick(v) {
-  const i = D.inp; if (!i) return;
+  let i = D.inp; if (!i) return;
+  if (!i.isConnected) i = $(`#tb tr[data-id="${D.rid}"] input[data-c="${D.col}"]`);   // tabel sempat digambar ulang saat menu terbuka
+  if (!i) return ddClose();
   ddClose();
   i.value = v;
   i.dispatchEvent(new Event('change', { bubbles: true }));
@@ -274,7 +276,11 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape' || e.key === 'Tab') ddClose();
 });
 document.addEventListener('focusout', e => { if (isSel(e) && !D.sheet) setTimeout(() => { if (!D.sheet && !(document.activeElement && isSel({ target: document.activeElement }))) ddClose(); }, 0); });
-addEventListener('scroll', e => { if (!dd.hidden && !D.sheet && !dd.contains(e.target)) ddClose(); }, true);
+addEventListener('scroll', e => {   // tabel bisa bergulir sendiri saat kolom difokuskan: ikuti posisi kolom, jangan tutup
+  if (dd.hidden || D.sheet || dd.contains(e.target)) return;
+  const r = D.inp.getBoundingClientRect();
+  if (!D.inp.isConnected || r.bottom < 0 || r.top > innerHeight) ddClose(); else ddPlace();
+}, true);
 addEventListener('resize', () => { if (!dd.hidden) ddPlace(); });
 if (window.visualViewport) ['resize', 'scroll'].forEach(ev => visualViewport.addEventListener(ev, () => { if (!dd.hidden && D.sheet) ddPlace(); }));
 function stats() {
@@ -416,7 +422,7 @@ async function pull(first) {
     S.rows = rows;
     S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; if (!r.key) r.n = cands(r, '').length; });
     save(); setSync('☁️ Tersinkron');
-    if (!(document.activeElement && document.activeElement.closest('#tb'))) renderAll();
+    if (!(document.activeElement && document.activeElement.closest('#tb')) && dd.hidden) renderAll();   // jangan gambar ulang saat menu pilihan terbuka
   } catch (e) { setSync('⚠️ Tidak bisa terhubung ke Google Sheet'); }
 }
 
