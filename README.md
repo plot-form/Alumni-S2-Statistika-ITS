@@ -1,4 +1,4 @@
-# Plot Alumni ITS CPNS 2026
+# Plot Alumni S2 Statistika ITS CPNS 2026
 
 Web statis (tanpa build) untuk memetakan alumni yang akan mendaftar CPNS ke formasi yang tersedia. Cocok untuk GitHub Pages.
 
