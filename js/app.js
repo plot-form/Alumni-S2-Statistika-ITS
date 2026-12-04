@@ -62,6 +62,28 @@ function renderLogos() {
     if (!im.dataset.svg) { im.dataset.svg = 1; im.src = im.src.replace(/\.png$/, '.svg'); }
     else im.replaceWith(Object.assign(document.createElement('b'), { textContent: im.dataset.s }));
   }));
+  initLogoNav(box);
+}
+
+// Tombol < > di kiri/kanan logo: muncul hanya bila logo melebihi lebar layar; geser juga bisa dengan swipe.
+function initLogoNav(box) {
+  const prev = $('#lgPrev'), next = $('#lgNext'); if (!prev || !next) return;
+  const step = () => Math.max(120, box.clientWidth * 0.7);
+  const upd = () => {
+    const over = box.scrollWidth > box.clientWidth + 2;
+    prev.hidden = next.hidden = !over;
+    prev.disabled = box.scrollLeft <= 1;
+    next.disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
+  };
+  if (!box.dataset.nav) {
+    box.dataset.nav = 1;
+    prev.addEventListener('click', () => box.scrollBy({ left: -step() }));
+    next.addEventListener('click', () => box.scrollBy({ left: step() }));
+    box.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+  }
+  box.querySelectorAll('img').forEach(im => im.addEventListener('load', upd));
+  upd();
 }
 
 // Samakan nama instansi pada data lama (mis. 'Kemenag') dengan singkatan terkini ('KEMENAG').

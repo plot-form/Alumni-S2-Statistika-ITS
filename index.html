@@ -12,7 +12,11 @@
   <h1>🎓 Plot Alumni ITS CPNS 2026</h1>
   <p id="stat" class="muted">Memuat data formasi…</p>
   <p id="sync" class="muted"></p>
-  <div id="logos" class="logos" aria-label="Instansi"></div>
+  <div class="logos-wrap">
+    <button type="button" id="lgPrev" class="lg-nav" aria-label="Geser ke kiri" hidden>&lt;</button>
+    <div id="logos" class="logos" aria-label="Instansi"></div>
+    <button type="button" id="lgNext" class="lg-nav" aria-label="Geser ke kanan" hidden>&gt;</button>
+  </div>
   <nav>
     <button data-tab="alumni" class="on">Daftar Alumni</button>
     <button data-tab="rekap">Rekap Plot</button>
