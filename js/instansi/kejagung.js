@@ -1,5 +1,5 @@
 /* ================================================================
- * DATA FORMASI CPNS — Kejaksaan Agung TA 2026 (PARSIAL, lihat meta.catatan)
+ * DATA FORMASI CPNS - Kejaksaan Agung TA 2026 (PARSIAL, lihat meta.catatan)
  * Skema formasi: lihat README.md bagian "Menambah instansi baru".
  * ================================================================ */
 CPNS.register({

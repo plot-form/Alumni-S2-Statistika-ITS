@@ -1,5 +1,5 @@
 /* ================================================================
- * DATA FORMASI CPNS — BPKP TA 2026
+ * DATA FORMASI CPNS - BPKP TA 2026
  * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.
  * Skema formasi: lihat README.md bagian "Menambah instansi baru".
  * ================================================================ */

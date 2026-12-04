@@ -7,5 +7,5 @@ for f in d['features']:
     p = f['properties']
     if p.get('WADMKK') and p.get('WADMPR'): m[norm(p['WADMKK'])] = p['WADMPR']
 m.setdefault('KEPULAUAN SERIBU', 'DKI Jakarta')
-js = '/* Nama kabupaten/kota -> provinsi — dibuat oleh tools/build_kabupaten.py */\nconst KABUPATEN = ' + json.dumps(dict(sorted(m.items())), ensure_ascii=False, separators=(',', ':')) + ';\n'
+js = '/* Nama kabupaten/kota -> provinsi - dibuat oleh tools/build_kabupaten.py */\nconst KABUPATEN = ' + json.dumps(dict(sorted(m.items())), ensure_ascii=False, separators=(',', ':')) + ';\n'
 open('js/kabupaten.js', 'w').write(js); print(len(m), 'nama,', len(js) // 1024, 'KB')

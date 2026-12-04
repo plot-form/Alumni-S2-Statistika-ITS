@@ -30,6 +30,6 @@ for f in src['features']:
     pts = pts[:120] or [(c.x, c.y)]
     out.append({'n': f['properties']['PROVINSI'], 'd': d, 'c': [px(c.x), py(c.y)], 'p': [[px(a), py(b)] for a, b in pts], 'r': round(step * S * 0.42, 1)})
 W = round((141.2 - LON0) * S); H = round((LAT0 + 11.3) * S)
-js = '/* Peta provinsi Indonesia (disederhanakan) — dibuat oleh tools/build_peta.py */\nconst PETA = ' + json.dumps({'w': W, 'h': H, 'prov': out}, separators=(',', ':')) + ';\n'
+js = '/* Peta provinsi Indonesia (disederhanakan) - dibuat oleh tools/build_peta.py */\nconst PETA = ' + json.dumps({'w': W, 'h': H, 'prov': out}, separators=(',', ':')) + ';\n'
 open('js/peta.js', 'w').write(js)
 print(len(js) // 1024, 'KB', W, H, [ (o['n'], len(o['p'])) for o in out if len(o['p']) < 12])

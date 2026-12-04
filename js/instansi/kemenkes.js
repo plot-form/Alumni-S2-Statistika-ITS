@@ -1,4 +1,4 @@
-// KEMENKES — dibangkitkan oleh tools/build_data_kemenkes.py (jangan diedit manual).
+// KEMENKES - dibangkitkan oleh tools/build_data_kemenkes.py (jangan diedit manual).
 // 9922 baris PDF digabung menjadi 9893 formasi (baris kembar jabatan+penempatan dijumlahkan): Tenaga Medis 8.560 baris / 10.873 formasi, Tenaga Kesehatan 1.362 baris / 1.739 formasi (total 12.612). Seluruhnya jalur umum (PDF tidak merinci jalur).
 // id formasi: A-<no> = Tenaga Medis, B-<no> = Tenaga Kesehatan (nomor sesuai PDF sumber).
 CPNS.register((function () {

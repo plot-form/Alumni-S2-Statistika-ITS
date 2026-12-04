@@ -1,5 +1,5 @@
 /* ================================================================
- * DATA FORMASI CPNS — Kementerian Luar Negeri TA 2026
+ * DATA FORMASI CPNS - Kementerian Luar Negeri TA 2026
  * File ini dibuat oleh tools/build_data_kemlu.py dari PDF pengumuman. Satu instansi = satu file.
  * Skema formasi: lihat README.md bagian "Menambah instansi baru".
  * ================================================================ */

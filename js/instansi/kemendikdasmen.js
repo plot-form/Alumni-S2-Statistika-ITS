@@ -1,5 +1,5 @@
 /* ================================================================
- * DATA FORMASI CPNS — Kementerian Pendidikan Dasar dan Menengah TA 2026
+ * DATA FORMASI CPNS - Kementerian Pendidikan Dasar dan Menengah TA 2026
  * Dibangkitkan oleh tools/build_data_kemendikdasmen.py dari teks Lampiran I. Satu instansi = satu file.
  * Skema formasi: lihat README.md bagian "Menambah instansi baru".
  * ================================================================ */

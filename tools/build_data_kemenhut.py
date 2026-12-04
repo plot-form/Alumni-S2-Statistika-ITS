@@ -51,7 +51,7 @@ print(len(formasi), 'formasi;', skip, 'baris tanpa kuota dilewati;', len(sets), 
 meta = dict(id='kemenhut', nama='Kementerian Kehutanan', singkatan='KEMENHUT', tahun=2026,
   nomorPengumuman='PG.2/MENHUT-SETJEN/ROSDM/PEG.02/11/2026',
   catatan='Data diekstrak dari Lampiran Pengumuman Sekretaris Jenderal Kementerian Kehutanan No. PG.2/MENHUT-SETJEN/ROSDM/PEG.02/11/2026 tanggal 27 November 2026 (Rincian Kebutuhan CPNS Kemenhut TA 2026): 3.281 baris, total 70.000 formasi (69.274 umum, 26 penyandang disabilitas, 700 Putra/i Papua). 31 baris yang tertulis "-" (tanpa kuota) tidak dimasukkan sehingga tersisa %d formasi. Jabatan Pelaksana-level/SMK/SLTA memuat kualifikasi seperti "SMK KEHUTANAN", "SLTA SEDERAJAT" apa adanya dari PDF.' % len(formasi))
-js = ['/* ================================================================', ' * DATA FORMASI CPNS — Kementerian Kehutanan TA 2026',
+js = ['/* ================================================================', ' * DATA FORMASI CPNS - Kementerian Kehutanan TA 2026',
       ' * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.', ' * kualSets = daftar kualifikasi yang dipakai bersama; formasi merujuknya lewat kq (indeks).',
       ' * ================================================================ */', 'CPNS.register({', ' meta: ' + json.dumps(meta, ensure_ascii=False) + ',', ' kualSets: [']
 js += ['  ' + json.dumps(s, ensure_ascii=False, separators=(',', ':')) + ',' for s in sets] + [' ],', ' formasi: [']

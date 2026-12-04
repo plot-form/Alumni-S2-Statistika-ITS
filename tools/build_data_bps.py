@@ -63,7 +63,7 @@ for no, j, b in rows:
     if parts[0].startswith('BPS Provinsi'):
         prov = parts[0].replace('BPS Provinsi ', ''); satker = parts[1] if len(parts) > 1 else parts[0]; u = ''
     else:  # kantor pusat
-        prov = ''; satker = 'BPS Pusat — ' + parts[0]; u = parts[1] if len(parts) > 1 else ''
+        prov = ''; satker = 'BPS Pusat - ' + parts[0]; u = parts[1] if len(parts) > 1 else ''
     k = {a: v for a, v in zip(('umum', 'disabilitas', 'papua'), nums[:3]) if v}
     f = {'id': str(no), 'jabatan': JAB[j], 'jenis': 'Fungsional', 'satker': satker, 'unit': u}
     if prov: f['provinsi'] = prov
@@ -76,7 +76,7 @@ print(collections.Counter(f['jabatan'] for f in formasi))
 meta = dict(id='bps', nama='Badan Pusat Statistik', singkatan='BPS', tahun=2026, nomorPengumuman='B-2/02000/KP.100/2026',
   sumber='https://casn.bps.go.id',
   catatan='Data diekstrak dari Lampiran 1 Pengumuman Seleksi CPNS BPS TA 2026 No. B-2/02000/KP.100/2026 tanggal 29 November 2026 (799 formasi: Pranata Komputer Ahli Pertama dan Statistisi Ahli Pertama; 6.610 umum, 148 disabilitas, 527 Putra/Putri Papua). Penempatan: kantor pusat (satker + unit) atau BPS kabupaten/kota (satker + provinsi). Kualifikasi prodi sama untuk semua formasi satu jabatan.')
-js = ['/* ================================================================', ' * DATA FORMASI CPNS — BPS TA 2026',
+js = ['/* ================================================================', ' * DATA FORMASI CPNS - BPS TA 2026',
  ' * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.', ' * Skema formasi: lihat README.md bagian "Menambah instansi baru".',
  ' * ================================================================ */', 'CPNS.register({', ' meta: ' + json.dumps(meta, ensure_ascii=False) + ',', ' formasi: [']
 js += ['  ' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) + ',' for f in formasi] + [' ]', '});', '']

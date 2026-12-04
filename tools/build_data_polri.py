@@ -54,7 +54,7 @@ meta=dict(id='polri',nama='Kepolisian Negara Republik Indonesia',singkatan='POLR
  nomorPengumuman='Peng/33/XI/KEP./2026',
  sumber='https://penerimaan.polri.go.id',
  catatan='Data diekstrak dari Lampiran A Pengumuman Kapolri No. Peng/33/XI/KEP./2026 tanggal 27 November 2026 (formasi jabatan ASN Polri, 605 formasi). Unit penempatan ditulis sesuai lampiran (singkatan satker Polri). Lokasi SKB di Lampiran C.')
-js=['/* ================================================================',' * DATA FORMASI CPNS — Polri TA 2026',
+js=['/* ================================================================',' * DATA FORMASI CPNS - Polri TA 2026',
  ' * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.',' * Skema formasi: lihat README.md bagian "Menambah instansi baru".',
  ' * ================================================================ */','CPNS.register({',' meta: '+json.dumps(meta,ensure_ascii=False)+',',' formasi: [']
 js+=['  '+json.dumps(f,ensure_ascii=False,separators=(',',':'))+',' for f in out]+[' ]','});','']

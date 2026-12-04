@@ -93,7 +93,7 @@ print('kualifikasi tanpa jenjang:', bad)
 meta = dict(id='kemenkop', nama='Kementerian Koperasi', singkatan='KEMENKOP', tahun=2026, nomorPengumuman='12/Pum/SM.KOP/2026',
   sumber='https://sscasn.bkn.go.id',
   catatan='Data diekstrak dari Pengumuman Kementerian Koperasi No. 12/Pum/SM.KOP/2026 tanggal 26 November 2026 (Lampiran I: 33 jabatan, total 986 formasi: 936 umum, 10 lulusan terbaik/cum laude, 20 penyandang disabilitas, 20 Putra/Putri Papua; kuota tiap jalur sudah dirinci per baris penempatan). Syarat umum: WNI usia 18-35 tahun (dokter/dokter gigi spesialis dikecualikan), IPK minimal 2,75, ijazah dari perguruan tinggi/prodi terakreditasi BAN-PT; jalur lulusan terbaik wajib cum laude dari kampus & prodi terakreditasi A/Unggul. Ikatan dinas minimal 5 tahun. Pendaftaran 27 November - 21 Desember 2026 melalui sscasn.bkn.go.id; SKD dijadwalkan 2-21 Februari 2027, bobot nilai SKD 40% dan SKB 60%. Peserta seleksi KDKMP/KNMP dengan nilai TPK >= 120 mendapat tambahan 10% dari nilai maksimal SKB.')
-js = ['/* ================================================================', ' * DATA FORMASI CPNS — Kementerian Koperasi TA 2026',
+js = ['/* ================================================================', ' * DATA FORMASI CPNS - Kementerian Koperasi TA 2026',
       ' * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.', ' * Skema formasi: lihat README.md bagian "Menambah instansi baru".',
       ' * ================================================================ */', 'CPNS.register({', ' meta: ' + json.dumps(meta, ensure_ascii=False) + ',', ' formasi: [']
 js += ['  ' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) + ',' for f in formasi] + [' ]', '});', '']

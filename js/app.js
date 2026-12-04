@@ -1,4 +1,18 @@
-/* Plot Alumni CPNS — logika utama. Data instansi didaftarkan lewat CPNS.register() dari js/instansi/*.js */
+// Ikon SVG (garis, warna mengikuti teks) supaya tampil sama di semua perangkat, tidak bergantung font emoji.
+const IC = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  edit: IC('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+  done: IC('<path d="M20 6 9 17l-5-5"/>'),
+  add: IC('<path d="M12 5v14M5 12h14"/>'),
+  del: IC('<path d="M18 6 6 18M6 6l12 12"/>'),
+  warn: IC('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>'),
+  users: IC('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'),
+  save: IC('<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>'),
+  cloud: IC('<path d="M18 10h-1.3A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10Z"/>'),
+  lock: IC('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+  clock: IC('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')
+};
+/* Plot Alumni CPNS - logika utama. Data instansi didaftarkan lewat CPNS.register() dari js/instansi/*.js */
 const CPNS = { data: [], register(d) { this.data.push(d); } };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -122,10 +136,10 @@ function fill(r) {
 }
 function status(r) {
   const f = BY[r.key];
-  if (!f) return `<span class="muted">${r.n === undefined ? 'Pilih instansi / jabatan / prodi…' : nf(r.n) + ' formasi tersisa — lanjutkan memilih'}</span>`;
+  if (!f) return `<span class="muted">${r.n === undefined ? 'Pilih instansi / jabatan / prodi…' : nf(r.n) + ' formasi tersisa - lanjutkan memilih'}</span>`;
   const k = f.kuota[JREV[r.jalur]] || 0, c = cnt(r.key, r.jalur), dup = grp(r).some(x => x !== r && x.key === r.key);
   const q = f.kualifikasi.find(q => q.p === r.kual);
-  return `<span class="${c > k ? 'bad' : 'ok'}">${c > k ? '⚠️ Melebihi kuota' : '✓ Terplot'} (kuota ${k}, alumni ${c})</span><br><span class="muted">No. ${f.id}${f.hal ? ' · hal. ' + f.hal : ''}${q && q.s ? ' · syarat: ' + esc(q.s) : ''}</span>${dup ? '<br><span class="bad">⚠️ Formasi ini sudah dipilih alumni yang sama</span>' : ''}`;
+  return `<span class="${c > k ? 'bad' : 'ok'}">${c > k ? ICON.warn + ' Melebihi kuota' : ICON.done + ' Terplot'} (kuota ${k}, alumni ${c})</span><br><span class="muted">No. ${f.id}${f.hal ? ' · hal. ' + f.hal : ''}${q && q.s ? ' · syarat: ' + esc(q.s) : ''}</span>${dup ? '<br><span class="bad">' + ICON.warn + ' Formasi ini sudah dipilih alumni yang sama</span>' : ''}`;
 }
 
 /* ---------- tabel alumni (beranda) ---------- */
@@ -134,10 +148,12 @@ const BADIDS = new Set();   // id baris yang konflik (diberi warna merah); diisi
    Klik ✏️ (atau klik ganda pada baris) untuk membuka kunci, ✓ untuk mengunci lagi. Baris baru / belum lengkap selalu terbuka. */
 const OPENED = new Set();
 const isLocked = r => !!r.key && !OPENED.has(r.id);
+// Tombol ✓ selalu tampil; baru bisa diklik setelah semua kolom terisi (formasi final terpilih).
+const doneBtn = r => `<button data-act="done" class="ok"${r.key ? '' : ' disabled'} title="${r.key ? 'Selesai, kunci baris ini lagi' : 'Lengkapi semua kolom dulu'}" aria-label="Selesai">${ICON.done}</button>`;
 const rowHtml = (r, i = 0, n = 1) => { const lk = isLocked(r); const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf', lk && 'lk'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
   (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}"${lk ? ' readonly' : ''}>${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + `</td>` +
   COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() || lk ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
-  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Buka kunci untuk mengedit baris ini">✏️</button>' : r.key ? '<button data-act="done" class="ok" title="Selesai, kunci baris ini lagi">✓</button>' : ''} <button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini">＋</button> <button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`; };
+  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Buka kunci untuk mengedit baris ini" aria-label="Edit">'+ICON.edit+'</button>' : doneBtn(r)} <button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini" aria-label="Tambah">${ICON.add}</button> <button data-act="del" class="danger" title="Hapus" aria-label="Hapus">${ICON.del}</button></td></tr>`; };
 function renderTable() {
   $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
 }
@@ -185,6 +201,7 @@ function syncAll() {
     const r = S.rows.find(x => x.id === tr.dataset.id); if (!r) return;
     tr.querySelectorAll('input[data-c]').forEach(i => { if (i !== document.activeElement) i.value = r[i.dataset.c] || ''; i.title = i.value; });
     tr.querySelector('.st').innerHTML = status(r);
+    const db = tr.querySelector('button[data-act="done"]'); if (db) { db.disabled = !r.key; db.title = r.key ? 'Selesai, kunci baris ini lagi' : 'Lengkapi semua kolom dulu'; }
   });
   stats(); renderRekap(); renderList();
   $$('#tb tr[data-id]').forEach(tr => tr.classList.toggle('conf', BADIDS.has(tr.dataset.id)));
@@ -198,7 +215,7 @@ const ALLOPT = {};
 const allOpts = c => ALLOPT[c] || (ALLOPT[c] = opts({ nama: '' }, c));
 const dd = document.createElement('div');
 dd.id = 'dd'; dd.hidden = true;
-dd.innerHTML = '<div class="dd-h"><b id="dd-t"></b><button type="button" id="dd-x" aria-label="Tutup">✕</button></div><input id="dd-q" type="search" placeholder="Cari…" autocomplete="off"><ul id="dd-l" role="listbox"></ul>';
+dd.innerHTML = '<div class="dd-h"><b id="dd-t"></b><button type="button" id="dd-x" aria-label="Tutup">' + ICON.del + '</button></div><input id="dd-q" type="search" placeholder="Cari…" autocomplete="off"><ul id="dd-l" role="listbox"></ul>';
 document.body.append(dd);
 const D = { inp: null, items: [], act: -1, sheet: false };
 function ddItems(q) {
@@ -213,13 +230,13 @@ function ddRender() {
   const cur = rowOf(D.inp)[D.inp.dataset.c] || '';   // nilai tersimpan (bukan teks yang sedang diketik)
   D.items = [];
   let h = '';
-  if (cur) { D.items.push(''); h += '<li class="clr" data-i="0">✕ Kosongkan kolom ini</li>'; }
+  if (cur) { D.items.push(''); h += '<li class="clr" data-i="0">' + ICON.del + ' Kosongkan kolom ini</li>'; }
   const add = (arr, other) => arr.slice(0, Math.max(0, LIM - D.items.length)).forEach(o => { D.items.push(o); h += `<li data-i="${D.items.length - 1}"${other ? ' class="other"' : ''}${o === cur ? ' aria-selected="true"' : ''}>${esc(o)}</li>`; });
   add(ok, false);
-  if (rest.length && D.items.length < LIM) { h += '<li class="sep">Pilihan lain — memilihnya mengosongkan kolom yang tidak cocok</li>'; add(rest, true); }
+  if (rest.length && D.items.length < LIM) { h += '<li class="sep">Pilihan lain - memilihnya mengosongkan kolom yang tidak cocok</li>'; add(rest, true); }
   const n = ok.length + rest.length;
   if (!D.items.length || (D.items.length === 1 && cur)) h += '<li class="sep">Tidak ada pilihan yang cocok</li>';
-  else if (n > LIM) h += `<li class="sep">Menampilkan ${LIM} dari ${nf(n)} — ketik untuk menyaring</li>`;
+  else if (n > LIM) h += `<li class="sep">Menampilkan ${LIM} dari ${nf(n)} - ketik untuk menyaring</li>`;
   $('#dd-l').innerHTML = h;
   D.act = -1;
 }
@@ -325,7 +342,7 @@ function warnings() {
     const f = BY[k];
     for (const j of Object.keys(JALUR)) {
       const m = rs.filter(r => r.jalur === JALUR[j]), c = dn(m), q = f.kuota[j] || 0;
-      if (c > q) W.push({ lvl: 'bad', ids: m.map(r => r.id), t: `<b>${esc(f.jabatan)}</b> · ${esc(f.inst.singkatan)} No. ${f.id} <span class="muted">(${esc(f.place)})</span> — jalur ${JALUR[j]}: ${c} alumni untuk kuota ${q} (${esc([...new Set(m.map(r => r.nama))].join(', '))})` });
+      if (c > q) W.push({ lvl: 'bad', ids: m.map(r => r.id), t: `<b>${esc(f.jabatan)}</b> · ${esc(f.inst.singkatan)} No. ${f.id} <span class="muted">(${esc(f.place)})</span> - jalur ${JALUR[j]}: ${c} alumni untuk kuota ${q} (${esc([...new Set(m.map(r => r.nama))].join(', '))})` });
     }
   }
   // 2. alumni yang sama memilih formasi yang sama lebih dari sekali
@@ -335,11 +352,11 @@ function warnings() {
   }
   // 3. nama mirip (kemungkinan alumni yang sama ditulis dua kali)
   similarPairs(Object.keys(byNama)).forEach(([a, b]) => { if (byNama[a] && byNama[b])
-    W.push({ lvl: 'warn', ids: [byNama[a][0].id], t: `Nama mirip: “${esc(byNama[a][0].nama)}” dan “${esc(byNama[b][0].nama)}” — jika orang yang sama, samakan penulisannya agar tidak terhitung dua alumni` }); });
+    W.push({ lvl: 'warn', ids: [byNama[a][0].id], t: `Nama mirip: “${esc(byNama[a][0].nama)}” dan “${esc(byNama[b][0].nama)}” - jika orang yang sama, samakan penulisannya agar tidak terhitung dua alumni` }); });
   // 4. satu alumni terplot di beberapa formasi berbeda
   for (const rs of Object.values(byNama)) {
     const ks = [...new Set(rs.filter(r => BY[r.key]).map(r => r.key))];
-    if (ks.length > 1) W.push({ lvl: 'info', ids: [rs[0].id], t: `<b>${esc(rs[0].nama)}</b> terplot di ${ks.length} formasi berbeda — dihitung terisi di masing-masing formasi (pilihan cadangan?)` });
+    if (ks.length > 1) W.push({ lvl: 'info', ids: [rs[0].id], t: `<b>${esc(rs[0].nama)}</b> terplot di ${ks.length} formasi berbeda - dihitung terisi di masing-masing formasi (pilihan cadangan?)` });
   }
   return W;
 }
@@ -352,7 +369,7 @@ function renderWarn() {
   const nb = by('bad').length, nw = by('warn').length, ni = by('info').length;
   let h = '';
   if (W.length) {
-    const sum = [nb && `<span class="t-bad">⚠️ ${nb} konflik</span>`, nw && `<span class="t-wr">${nw} peringatan</span>`, ni && `<span class="muted">${ni} info</span>`].filter(Boolean).join(' · ');
+    const sum = [nb && `<span class="t-bad">${ICON.warn} ${nb} konflik</span>`, nw && `<span class="t-wr">${nw} peringatan</span>`, ni && `<span class="muted">${ni} info</span>`].filter(Boolean).join(' · ');
     const tg = { bad: ['t-bad', 'Konflik'], warn: ['t-wr', 'Cek'], info: ['t-in', 'Info'] };
     const all = [...by('bad'), ...by('warn'), ...by('info')], MAXW = 40;
     const li = all.slice(0, MAXW).map(w => `<li><span class="tg ${tg[w.lvl][0]}">${tg[w.lvl][1]}</span><span>${w.t} <button type="button" class="lk" data-go="${esc(w.ids[0])}">lihat baris</button></span></li>`).join('') + (all.length > MAXW ? `<li class="muted">… dan ${nf(all.length - MAXW)} lainnya (selesaikan yang di atas dulu)</li>` : '');
@@ -378,7 +395,7 @@ function renderRekap() {
     return `<tr><td><b>${esc(f.jabatan)}</b><br><span class="muted">${esc(f.inst.singkatan)} · No. ${f.id}</span></td><td>${esc(f.place)}</td>
     <td>${rs.map(r => `${esc(r.nama)} <span class="muted">(${esc(r.jalur)}${r.kual ? ', ' + esc(r.kual) : ''})</span>`).join('<br>')}</td>
     <td>${Object.entries(f.kuota).map(([j, n]) => `${JALUR[j]}: ${n}`).join('<br>')}</td>
-    <td class="${bad ? 'bad' : 'ok'}">${bad ? '⚠️ Melebihi kuota' : '✓ Dalam kuota'}</td></tr>`;
+    <td class="${bad ? 'bad' : 'ok'}">${bad ? ICON.warn + ' Melebihi kuota' : ICON.done + ' Dalam kuota'}</td></tr>`;
   });
   const un = S.rows.filter(r => !BY[r.key]);
   $('#rkp').innerHTML = (rows.length ? `<div class="tw"><table><tr><th>Formasi</th><th>Penempatan</th><th>Alumni</th><th>Kuota</th><th>Status</th></tr>${rows.join('')}</table></div>` : '<p class="empty">Belum ada alumni yang terplot.</p>') +
@@ -386,6 +403,21 @@ function renderRekap() {
   renderPeta();
 }
 
+/* Tooltip dot peta: kotak buatan sendiri (bukan <title>) supaya bisa memuat ikon SVG. Jalan juga di HP (ketuk dot). */
+const ptip = document.createElement('div');
+ptip.id = 'ptip'; ptip.hidden = true; document.body.append(ptip);
+document.addEventListener('mousemove', e => {
+  const c = e.target.closest && e.target.closest('.peta circle[data-tip]');
+  if (!c) { if (!ptip.hidden) ptip.hidden = true; return; }
+  if (ptip.dataset.src !== c.dataset.tip) { ptip.innerHTML = c.dataset.tip; ptip.dataset.src = c.dataset.tip; }
+  ptip.hidden = false;
+  const w = ptip.offsetWidth, h = ptip.offsetHeight;
+  let l = e.clientX + 14, t = e.clientY + 14;
+  if (l + w > innerWidth - 8) l = e.clientX - w - 14;
+  if (t + h > innerHeight - 8) t = e.clientY - h - 14;
+  ptip.style.left = Math.max(8, l) + 'px'; ptip.style.top = Math.max(8, t) + 'px';
+});
+document.addEventListener('scroll', () => { ptip.hidden = true; }, true);
 /* ---------- peta sebaran: satu dot = satu formasi yang sudah terisi alumni, diletakkan di dalam provinsinya ---------- */
 function renderPeta() {
   const el = $('#peta'); if (!el) return;
@@ -403,12 +435,12 @@ function renderPeta() {
     let x, y;
     if (i < n) { x = p.p[i][0]; y = p.p[i][1]; }
     else { const k = i - n + 1, a = k * 2.39996, d = r * 1.9 * Math.sqrt(k); x = p.c[0] + Math.cos(a) * d; y = p.c[1] + Math.sin(a) * d; }   // titik habis → gugus melingkar di tengah provinsi
-    const tip = `${it.f.jabatan} — ${it.f.inst.singkatan} No. ${it.f.id}\n${[...new Set(it.rs.map(r => r.nama))].join(', ')}\n${it.bad ? '⚠️ Melebihi kuota' : '✓ Dalam kuota'}${it.pst ? '\nUnit pusat — lokasi diasumsikan di Jakarta' : ''}`;
-    return `<circle cx="${x}" cy="${y}" r="${r}" class="${it.bad ? 'pd-bad' : it.pst ? 'pd-pusat' : 'pd-ok'}"><title>${esc(tip)}</title></circle>`;
+    const tip = `<b>${esc(it.f.jabatan)}</b> - ${esc(it.f.inst.singkatan)} No. ${it.f.id}<br>${[...new Set(it.rs.map(r => esc(r.nama)))].join(', ')}<br><span class="${it.bad ? 'bad' : 'ok'}">${it.bad ? ICON.warn + ' Melebihi kuota' : ICON.done + ' Dalam kuota'}</span>${it.pst ? '<br><span class="muted">Unit pusat - lokasi diasumsikan di Jakarta</span>' : ''}`;
+    return `<circle cx="${x}" cy="${y}" r="${r}" class="${it.bad ? 'pd-bad' : it.pst ? 'pd-pusat' : 'pd-ok'}" data-tip="${esc(tip)}"></circle>`;
   };
   const paths = PETA.prov.map(p => {
     const L = by.get(p.n) || [], nal = new Set(L.flatMap(it => it.rs.map(pn))).size;
-    return `<path d="${p.d}" class="${L.length ? 'pv on' : 'pv'}"><title>${esc(p.n)}${L.length ? ` — ${L.length} formasi terisi, ${nal} alumni` : ''}</title></path>`;
+    return `<path d="${p.d}" class="${L.length ? 'pv on' : 'pv'}"><title>${esc(p.n)}${L.length ? ` - ${L.length} formasi terisi, ${nal} alumni` : ''}</title></path>`;
   }).join('');
   const dots = PETA.prov.map(p => (by.get(p.n) || []).map((it, i) => dot(p, it, i)).join('')).join('');
   const rank = [...by].map(([n, L]) => [n, L.length]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
@@ -417,7 +449,7 @@ const nPst = [...by.values()].reduce((s, L) => s + L.filter(it => it.pst).length
   el.innerHTML = `<div class="card peta"><h3>Peta sebaran formasi terisi</h3>
     <svg viewBox="0 0 ${PETA.w} ${PETA.h}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${dots}</svg>
     <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta) · satu dot = satu formasi yang terisi (arahkan kursor ke dot untuk melihat detail)</p>
-    <p class="muted"><b>${nf(ents.length - pusat.length)} formasi</b> di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}: ${rank.map(([n, c]) => `${esc(n)} (${c})`).join(' · ') || '—'}</p>
+    <p class="muted"><b>${nf(ents.length - pusat.length)} formasi</b> di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}: ${rank.map(([n, c]) => `${esc(n)} (${c})`).join(' · ') || '-'}</p>
     ${pusat.length ? `<p class="muted">${nf(pusat.length)} formasi (${nalPusat} alumni) tidak tampil di peta karena lokasinya belum tercantum di data.</p>` : ''}</div>`;
 }
 
@@ -433,11 +465,11 @@ function card(f) {
   const P = S.rows.filter(r => r.key === f.key);
   const chips = Object.entries(f.kuota).map(([j, n]) => { const c = dn(P.filter(r => r.jalur === JALUR[j])); return `<span class="chip${c > n ? ' over' : c ? ' used' : ''}">${JALUR[j]} ${c}/${n}</span>`; }).join('');
   const kq = f.kualifikasi.length
-    ? `<details data-k="${esc(f.key)}"${OPEN.has(f.key) ? ' open' : ''}><summary>Kualifikasi (${f.kualifikasi.length})</summary><ul>${f.kualifikasi.map(q => `<li>${esc(q.p)}${q.s ? ` <em>— ${esc(q.s)}</em>` : ''}</li>`).join('')}</ul></details>`
+    ? `<details data-k="${esc(f.key)}"${OPEN.has(f.key) ? ' open' : ''}><summary>Kualifikasi (${f.kualifikasi.length})</summary><ul>${f.kualifikasi.map(q => `<li>${esc(q.p)}${q.s ? ` <em>- ${esc(q.s)}</em>` : ''}</li>`).join('')}</ul></details>`
     : '<p class="muted">Kualifikasi tidak dirinci di lampiran.</p>';
   return `<article class="card"><div class="top"><b>${esc(f.jabatan)}</b><span class="badge">${esc(f.jenis)}</span></div>
   <p class="sub">${esc(f.place)}</p><p class="sub">${esc(f.inst.singkatan)} · No. ${f.id}${f.kode ? ` · kode ${esc(f.kode)}` : ''} ${f.hal ? ` · hal. ${f.hal}` : ''}</p>
-  <div class="chips">${chips}</div>${kq}${P.length ? `<p class="muted">👥 ${P.map(r => esc(r.nama)).join(', ')}</p>` : ''}</article>`;
+  <div class="chips">${chips}</div>${kq}${P.length ? `<p class="muted">${ICON.users} ${P.map(r => esc(r.nama)).join(', ')}</p>` : ''}</article>`;
 }
 function renderList() {
   const r = filtered();
@@ -593,7 +625,12 @@ const API = typeof API_URL !== 'undefined' ? API_URL : '';
 let kode = localStorage.getItem('cpns-kode') || '', chain = Promise.resolve();
 const dirty = new Set();
 let denied = false;
-const setSync = t => { $('#sync').textContent = API ? t : '💾 Mode lokal (data hanya di browser ini)'; };
+const SYNC_IC = { '💾': ICON.save, '☁️': ICON.cloud, '🔒': ICON.lock, '⚠️': ICON.warn, '⏳': ICON.clock };
+const setSync = t => {
+  t = API ? (t || '') : '💾 Mode lokal (data hanya di browser ini)';
+  const m = /^(💾|☁️|🔒|⚠️|⏳)\s*/.exec(t);
+  $('#sync').innerHTML = (m ? SYNC_IC[m[1]] + ' ' : '') + esc(m ? t.slice(m[0].length) : t);
+};
 const slim = r => ({ id: r.id, nama: r.nama, inst: r.inst || '', jabatan: r.jabatan || '', kual: r.kual || '', place: r.place || '', jalur: r.jalur || '', key: r.key || '' });
 function send(body, ids) {
   if (!API) return;
@@ -615,10 +652,10 @@ async function pull(first) {
     let j = await get();
     if (!j.ok && j.error === 'kode') {   // server meminta kode akses
       kode = (await ask({ title: 'Kode akses', msg: kode ? 'Kode akses salah. Masukkan lagi:' : 'Masukkan kode akses:', input: true, ok: 'Masuk' })) || '';
-      if (!kode) { denied = true; return setSync('🔒 Kode akses diperlukan — muat ulang halaman'); }
+      if (!kode) { denied = true; return setSync('🔒 Kode akses diperlukan - muat ulang halaman'); }
       j = await get();
     }
-    if (!j.ok) { kode = ''; localStorage.removeItem('cpns-kode'); return setSync('🔒 Kode akses salah — muat ulang halaman'); }
+    if (!j.ok) { kode = ''; localStorage.removeItem('cpns-kode'); return setSync('🔒 Kode akses salah - muat ulang halaman'); }
     localStorage.setItem('cpns-kode', kode);
     if (first === true && !j.rows.length && S.rows.length && await ask({ title: 'Google Sheet masih kosong', msg: `Unggah ${S.rows.length} alumni dari browser ini?`, ok: 'Unggah' })) { push(...S.rows); return; }
     const loc = new Map(S.rows.map(r => [r.id, r]));

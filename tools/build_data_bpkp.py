@@ -72,7 +72,7 @@ bad = sorted({q['p'] for f in formasi for q in f['kualifikasi'] if not re.match(
 meta = dict(id='bpkp', nama='Badan Pengawasan Keuangan dan Pembangunan', singkatan='BPKP', tahun=2026,
   nomorPengumuman='KP.00.01/PENG-2/SU/02/2026', sumber='https://rekrutmen.bpkp.go.id',
   catatan='Data diekstrak dari Lampiran I & II Pengumuman Pengadaan PNS BPKP TA 2026 No. KP.00.01/PENG-2/SU/02/2026 tanggal 27 November 2026 (554 baris penempatan, 21 jabatan/sub-jabatan, total 2.007 formasi; 1.966 umum + 41 penyandang disabilitas). Pendaftaran 27 November s.d. 21 Desember 2026 melalui sscasn.bkn.go.id. Syarat umum: usia 18-35 tahun, IPK minimal 3,00, prodi terakreditasi BAN-PT. Ikatan dinas 5 tahun. Kualifikasi prodi sama untuk semua penempatan satu jabatan. Pranata Humas Ahli Pertama, Konselor SDM, dan beberapa jabatan lain memiliki penempatan disabilitas terpisah.')
-js = ['/* ================================================================', ' * DATA FORMASI CPNS — BPKP TA 2026',
+js = ['/* ================================================================', ' * DATA FORMASI CPNS - BPKP TA 2026',
       ' * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.', ' * Skema formasi: lihat README.md bagian "Menambah instansi baru".',
       ' * ================================================================ */', 'CPNS.register({', ' meta: ' + json.dumps(meta, ensure_ascii=False) + ',', ' formasi: [']
 js += ['  ' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) + ',' for f in formasi] + [' ]', '});', '']

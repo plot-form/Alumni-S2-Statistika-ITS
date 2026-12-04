@@ -82,7 +82,7 @@ def join(s):
     return ' '.join(out)
 
 # ---- 3. tabel koreksi sisa salah baca (hasil pemeriksaan manual) ----
-CORR = [  # (regex, pengganti) — dipakai untuk unit, kualifikasi, keterangan
+CORR = [  # (regex, pengganti) - dipakai untuk unit, kualifikasi, keterangan
  (r',(?=[A-Z])', ', '),
  (r'^D-IV A ?DMINISTRASI P?E?MBANGUNAN ?NEGARA$', 'D-IV ADMINISTRASI PEMBANGUNAN NEGARA'), (r'^D-IV A ?KUNTANSIS ?EKTOR PUBLIK$', 'D-IV AKUNTANSI SEKTOR PUBLIK'), (r'^D-IV S ?TUDIP ?EMBANGUNAN$', 'D-IV STUDI PEMBANGUNAN'), (r'PE?MBANGUNANNEGARA', 'PEMBANGUNAN NEGARA'),
  (r'\bSADAN\b', 'BADAN'), (r'SEKRETARIATU\s*TAMA|SEKRETARJATU\s*TAMA|SEKRETARIAT UTA MA', 'SEKRETARIAT UTAMA'), (r'\bTATAU SAHA\b', 'TATA USAHA'),
@@ -175,7 +175,7 @@ badq = sorted({x['p'] for f in formasi for x in f['kualifikasi'] if not re.match
 print('QUAL tanpa jenjang', badq)
 meta = dict(id='bin', nama='Badan Intelijen Negara', singkatan='BIN', tahun=2026, nomorPengumuman='Peng-../XI/2026 (Panitia Seleksi CPNS BIN)',
   catatan='Data diekstrak dari Lampiran Pengumuman Panitia Seleksi CPNS BIN TA 2026 (Rincian Formasi CPNS BIN, 232 formasi, total 300 orang; semua jalur umum). PDF berupa scan dengan teks OCR, hasil ekstraksi sudah dirapikan namun sebaiknya dicocokkan dengan PDF resmi. Persyaratan khusus/keterangan (jenis kelamin, TOEFL, sertifikat, dll.) ditulis pada kolom syarat tiap kualifikasi.')
-js = ['/* ================================================================', ' * DATA FORMASI CPNS — BIN TA 2026', ' * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.',
+js = ['/* ================================================================', ' * DATA FORMASI CPNS - BIN TA 2026', ' * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.',
       ' * Skema formasi: lihat README.md bagian "Menambah instansi baru".', ' * ================================================================ */', 'CPNS.register({', ' meta: ' + json.dumps(meta, ensure_ascii=False) + ',', ' formasi: [']
 js += ['  ' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) + ',' for f in formasi] + [' ]', '});', '']
 open('js/instansi/bin.js', 'w').write('\n'.join(js))

@@ -67,7 +67,7 @@ meta = dict(id='kemenkum', nama='Kementerian Hukum', singkatan='KEMENKUM', tahun
           'Ambang batas SKD (Kepmen PANRB 674/2026): umum TWK 65, TIU 80, TKP 166; cum laude kumulatif 311 dan TIU 85; disabilitas dan OAP kumulatif 286 dan TIU 60. Pelamar boleh memakai nilai SKD 2024. '
           'Bobot SKD 40% dan SKB 60% (CAT BKN, 100 soal, 90 menit; SKB tidak menggugurkan, tidak hadir bernilai 0). SKD dijadwalkan 2-21 Februari 2027.')
 
-js = ['/* ================================================================', ' * DATA FORMASI CPNS — KEMENKUM TA 2026',
+js = ['/* ================================================================', ' * DATA FORMASI CPNS - KEMENKUM TA 2026',
       ' * Skema formasi: lihat README.md bagian "Menambah instansi baru".', ' * ================================================================ */',
       'CPNS.register({', ' meta: ' + json.dumps(meta, ensure_ascii=False) + ',', ' formasi: [']
 js += ['  ' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) + ',' for f in formasi]

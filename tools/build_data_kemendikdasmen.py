@@ -108,7 +108,7 @@ if '--tulis' in sys.argv:
               'Sekolah Nasional Terintegrasi (SNT) 1.460 (guru 1.154 + tenaga teknis 306) dikelompokkan per regional (I Sumatera, II Jawa dan Kalimantan, III Sulawesi, IV Nusa Tenggara-Maluku-Papua; Guru Agama Katolik untuk Regional III & IV); '
               'UUP/UPT 1.727 (tenaga kesehatan 2 + tenaga teknis 1.725). Lampiran tidak merinci kualifikasi pendidikan JF Guru (mengacu Kepdirjen GTK No. 59 Tahun 2026; wajib sertifikat pendidik linier, IPK min. 3,25). '
               'Syarat umum: WNI usia 18-35 tahun, IPK min. 3,00 untuk non-guru, prodi terakreditasi; JF Asisten Apoteker Terampil wajib STR. Ikatan dinas 5 tahun. Seleksi: administrasi, SKD, SKB (guru ditambah praktik mengajar dan bahasa Inggris).') % len(formasi))
-    js = ['/* ================================================================', ' * DATA FORMASI CPNS — Kementerian Pendidikan Dasar dan Menengah TA 2026',
+    js = ['/* ================================================================', ' * DATA FORMASI CPNS - Kementerian Pendidikan Dasar dan Menengah TA 2026',
           ' * Dibangkitkan oleh tools/build_data_kemendikdasmen.py dari teks Lampiran I. Satu instansi = satu file.',
           ' * Skema formasi: lihat README.md bagian "Menambah instansi baru".', ' * ================================================================ */',
           'CPNS.register({', ' meta: ' + json.dumps(meta, ensure_ascii=False) + ',', ' formasi: [']

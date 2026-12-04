@@ -65,7 +65,7 @@ R = list(M.values())
 assert sum(r[4] for r in R) == 12612
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
 
-js = f"""// KEMENKES — dibangkitkan oleh tools/build_data_kemenkes.py (jangan diedit manual).
+js = f"""// KEMENKES - dibangkitkan oleh tools/build_data_kemenkes.py (jangan diedit manual).
 // {len(rows)} baris PDF digabung menjadi {len(R)} formasi (baris kembar jabatan+penempatan dijumlahkan): Tenaga Medis 8.560 baris / 10.873 formasi, Tenaga Kesehatan 1.362 baris / 1.739 formasi (total 12.612). Seluruhnya jalur umum (PDF tidak merinci jalur).
 // id formasi: A-<no> = Tenaga Medis, B-<no> = Tenaga Kesehatan (nomor sesuai PDF sumber).
 CPNS.register((function () {{

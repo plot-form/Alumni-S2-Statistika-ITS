@@ -34,7 +34,7 @@ meta=dict(id='kemdiktisaintek',nama='Kementerian Pendidikan Tinggi, Sains, dan T
   sumber='https://osdm.kemdiktisaintek.go.id/pengadaan',
   catatan='Data diekstrak dari Lampiran I (Guru/Tendik SMA Unggul Garuda Baru) dan Lampiran II (Dosen, Fungsional, Pelaksana) Pengumuman Seleksi CPNS Kemdiktisaintek TA 2026.')
 js=['/* ================================================================',
-' * DATA FORMASI CPNS — Kemdiktisaintek TA 2026',
+' * DATA FORMASI CPNS - Kemdiktisaintek TA 2026',
 ' * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.',
 ' * Skema formasi: lihat README.md bagian "Menambah instansi baru".',
 ' * ================================================================ */',

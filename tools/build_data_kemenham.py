@@ -62,7 +62,7 @@ meta = dict(id='kemenham', nama='Kementerian Hak Asasi Manusia', singkatan='KEME
           'Bobot: SKD 40%, SKB 60% (CAT 50%, praktik kerja 40%, wawancara 10%). SKD dijadwalkan 2-21 Februari 2027. '
           'Gaji CPNS 80% dari rentang: Widyaiswara Rp7.498.750-9.363.950; jabatan ahli lain Rp7.380.850-9.170.350; Pengadministrasi Rp5.318.250-6.777.650.')
 
-js = ['/* ================================================================', ' * DATA FORMASI CPNS — KEMENHAM TA 2026',
+js = ['/* ================================================================', ' * DATA FORMASI CPNS - KEMENHAM TA 2026',
       ' * Skema formasi: lihat README.md bagian "Menambah instansi baru".', ' * ================================================================ */',
       'CPNS.register({', ' meta: ' + json.dumps(meta, ensure_ascii=False) + ',', ' formasi: [']
 js += ['  ' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) + ',' for f in formasi]

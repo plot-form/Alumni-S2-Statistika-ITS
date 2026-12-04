@@ -1,5 +1,5 @@
 /* ================================================================
- * DATA FORMASI CPNS — Kementerian Kehutanan TA 2026
+ * DATA FORMASI CPNS - Kementerian Kehutanan TA 2026
  * File ini otomatis dibuat dari PDF pengumuman. Satu instansi = satu file.
  * kualSets = daftar kualifikasi yang dipakai bersama; formasi merujuknya lewat kq (indeks).
  * ================================================================ */

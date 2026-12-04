@@ -1,5 +1,5 @@
 /**
- * Backend Plot Alumni CPNS — tempel di Google Sheet: Extensions → Apps Script.
+ * Backend Plot Alumni CPNS - tempel di Google Sheet: Extensions → Apps Script.
  * Kode akses disimpan di Project Settings → Script properties → KODE (bukan di file ini).
  * Deploy: Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
  */

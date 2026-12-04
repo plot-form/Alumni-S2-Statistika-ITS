@@ -1,5 +1,5 @@
 /* ================================================================
- * DATA FORMASI CPNS — BSSN TA 2026
+ * DATA FORMASI CPNS - BSSN TA 2026
  * Skema formasi: lihat README.md bagian "Menambah instansi baru".
  * ================================================================ */
 CPNS.register({
