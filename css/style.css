@@ -89,3 +89,15 @@ body.dd-open{overflow:hidden}
 .warn .tg{flex:0 0 auto;min-width:54px;text-align:center;font-size:.68rem;font-weight:700;border:1px solid currentColor;border-radius:99px;padding:1px 8px}
 .t-bad{color:var(--bad)}.t-wr{color:#b45309}.t-in{color:var(--mu)}
 .warn button.lk{border:0;background:none;padding:0;margin-left:4px;color:var(--ac);text-decoration:underline;cursor:pointer;font-size:.8rem}
+
+/* kotak dialog (pengganti popup bawaan browser) */
+#askdlg{padding:0;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#askdlg::backdrop{background:rgba(10,20,40,.55)}
+#askdlg .ad{padding:18px 20px 16px}
+#askdlg h3{margin:0 0 6px;font-size:1.05rem}
+#askdlg p{margin:0 0 14px;white-space:pre-line;color:var(--mu);font-size:.92rem}
+#askdlg input{width:100%;margin:0 0 14px}
+#askdlg menu{justify-content:flex-end;margin:0;gap:8px}
+#askdlg button[hidden],#askdlg input[hidden]{display:none}
+#askdlg .ad-ok{background:var(--ac);color:var(--onac,#fff);border-color:var(--ac);font-weight:600}
+#askdlg .ad-danger{background:var(--bad);color:#fff;border-color:var(--bad);font-weight:600}

@@ -468,7 +468,7 @@ function loadXLSX() {
   });
 }
 async function excel() {
-  try { await loadXLSX(); } catch (e) { return alert('Library Excel gagal dimuat (perlu internet). Gunakan Download CSV.'); }
+  try { await loadXLSX(); } catch (e) { return ask({ title: 'Excel gagal dibuat', msg: 'Library Excel gagal dimuat (perlu internet). Gunakan Download CSV.', ok: 'Mengerti', cancel: null }); }
   const A = [['No', 'Nama', 'Pilihan ke-', 'Instansi', 'Jabatan', 'Kualifikasi', 'Penempatan', 'Jalur', 'Kuota jalur', 'Alumni di formasi ini', 'No. formasi', 'Halaman PDF', 'Status']];
   alumniRows().forEach((r, i) => {
     const f = BY[r.key], k = f ? f.kuota[JREV[r.jalur]] || 0 : '', c = f ? cnt(r.key, r.jalur) : '';
@@ -484,6 +484,32 @@ async function excel() {
     const ws = XLSX.utils.aoa_to_sheet(d); ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, n);
   });
   XLSX.writeFile(wb, 'rekap-plot-alumni.xlsx');
+}
+
+/* ---------- kotak dialog sendiri (pengganti confirm / alert / prompt bawaan browser) ----------
+   ask({title, msg, ok, cancel, danger, input}) -> Promise: true/false (konfirmasi), teks/null (bila input), cancel:null = hanya satu tombol. */
+const dlg = document.createElement('dialog');
+dlg.id = 'askdlg';
+dlg.innerHTML = '<div class="ad"><h3 id="ad-t"></h3><p id="ad-m"></p><input id="ad-i" hidden autocomplete="off"><menu><button type="button" id="ad-c"></button><button type="button" id="ad-o"></button></menu></div>';
+document.body.append(dlg);
+let ASK = 0;   // jumlah dialog terbuka; sinkronisasi berkala ditunda selama ada dialog (supaya data lokal tidak tertimpa)
+function ask({ title = '', msg = '', ok = 'OK', cancel = 'Batal', danger = false, input = false, ph = '' } = {}) {
+  return new Promise(res => {
+    const i = $('#ad-i'), bo = $('#ad-o'), bc = $('#ad-c');
+    $('#ad-t').textContent = title; $('#ad-t').hidden = !title; $('#ad-m').textContent = msg; $('#ad-m').hidden = !msg;
+    i.hidden = !input; i.value = ''; i.placeholder = ph;
+    bo.textContent = ok; bo.className = danger ? 'ad-danger' : 'ad-ok';
+    bc.hidden = cancel === null; bc.textContent = cancel || 'Batal';
+    ASK++;
+    const done = v => { ASK--; if (dlg.open) dlg.close(); res(v); };
+    bo.onclick = () => done(input ? i.value : true);
+    bc.onclick = () => done(input ? null : false);
+    dlg.oncancel = e => { e.preventDefault(); done(input ? null : false); };           // tombol Esc
+    dlg.onclick = e => { if (e.target === dlg) (bc.hidden ? bo : bc).click(); };        // klik di luar kotak
+    i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); bo.click(); } };
+    dlg.showModal();
+    (input ? i : danger && !bc.hidden ? bc : bo).focus();   // hapus: fokus awal di "Batal" agar tidak terhapus tak sengaja
+  });
 }
 
 /* ---------- sinkronisasi Google Sheet (opsional: aktif jika API_URL di config.js diisi) ---------- */
@@ -507,18 +533,18 @@ const push = (...rs) => send({ action: 'upsert', rows: rs.map(slim) }, rs.map(r 
 const remove = id => send({ action: 'delete', id }, [id]);
 async function pull(first) {
   if (!API) return setSync();
-  if (denied) return;
+  if (denied || ASK) return;
   try {
     const get = () => fetch(`${API}?action=list&kode=${encodeURIComponent(kode)}`).then(r => r.json());
     let j = await get();
     if (!j.ok && j.error === 'kode') {   // server meminta kode akses
-      kode = prompt(kode ? 'Kode akses salah. Masukkan lagi:' : 'Masukkan kode akses:') || '';
+      kode = (await ask({ title: 'Kode akses', msg: kode ? 'Kode akses salah. Masukkan lagi:' : 'Masukkan kode akses:', input: true, ok: 'Masuk' })) || '';
       if (!kode) { denied = true; return setSync('🔒 Kode akses diperlukan — muat ulang halaman'); }
       j = await get();
     }
     if (!j.ok) { kode = ''; localStorage.removeItem('cpns-kode'); return setSync('🔒 Kode akses salah — muat ulang halaman'); }
     localStorage.setItem('cpns-kode', kode);
-    if (first === true && !j.rows.length && S.rows.length && confirm(`Google Sheet masih kosong. Unggah ${S.rows.length} alumni dari browser ini?`)) { push(...S.rows); return; }
+    if (first === true && !j.rows.length && S.rows.length && await ask({ title: 'Google Sheet masih kosong', msg: `Unggah ${S.rows.length} alumni dari browser ini?`, ok: 'Unggah' })) { push(...S.rows); return; }
     const loc = new Map(S.rows.map(r => [r.id, r]));
     const rows = j.rows.filter(r => !(dirty.has(r.id) && !loc.has(r.id))).map(r => dirty.has(r.id) ? loc.get(r.id) : r);
     S.rows.filter(r => dirty.has(r.id) && !j.rows.some(x => x.id === r.id)).forEach(r => rows.push(r));
@@ -530,14 +556,20 @@ async function pull(first) {
 }
 
 /* ---------- event ---------- */
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const lg = e.target.closest('#logos [data-inst]'); if (lg) return gotoInstansi(lg.dataset.inst);
   const go = e.target.closest('[data-go]'); if (go) return gotoRow(go.dataset.go);
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
   if (t.dataset.tab) return tab(t.dataset.tab);
   const a = t.dataset.act;
   if (a === 'add') { const b = rowOf(t), r = { id: uid(), nama: b.nama }; fill(r); S.rows.push(r); save(); push(r); renderAll(); const el = $(`#tb tr[data-id="${r.id}"] input[data-c=inst]`); if (el) el.focus(); }
-  else if (a === 'del') { const r = rowOf(t), g = grp(r); if (confirm(g.length > 1 ? `Hapus pilihan ${g.indexOf(r) + 1} milik ${r.nama}?` : `Hapus ${r.nama}?`)) { S.rows = S.rows.filter(x => x !== r); save(); remove(r.id); renderAll(); } }
+  else if (a === 'del') {
+    const r = rowOf(t), g = grp(r), n = g.indexOf(r) + 1;
+    const yes = await ask(g.length > 1
+      ? { title: 'Hapus pilihan formasi?', msg: `Pilihan ${n} milik ${r.nama} akan dihapus.`, ok: 'Hapus', danger: true }
+      : { title: 'Hapus alumni?', msg: `${r.nama} akan dihapus dari daftar.`, ok: 'Hapus', danger: true });
+    if (yes) { S.rows = S.rows.filter(x => x !== r); save(); remove(r.id); renderAll(); }
+  }
   else if (a === 'export') download('alumni-cpns.json', JSON.stringify(S, null, 1), 'application/json');
   else if (a === 'csv') csv();
   else if (a === 'xlsx') excel();
@@ -559,11 +591,11 @@ document.addEventListener('change', e => {
   if (c !== 'nama') fill(r);
   save(); push(r); syncAll(); i.value = r[c] || ''; if (c === 'nama') renderAll();
 });
-$('#addf').addEventListener('submit', e => {
+$('#addf').addEventListener('submit', async e => {
   e.preventDefault();
   const r = { id: uid(), nama: $('#nn').value.trim() }; if (!r.nama) return;
   const ada = grp(r);
-  if (ada.length && !confirm(`“${ada[0].nama}” sudah ada di daftar. Tambahkan sebagai pilihan formasi ke-${ada.length + 1} untuk alumni yang sama?\n\n(Batal = tidak menambah. Jika ini orang berbeda, tambahkan pembeda pada nama.)`)) return;
+  if (ada.length && !(await ask({ title: 'Nama sudah ada', msg: `“${ada[0].nama}” sudah ada di daftar.\nTambahkan sebagai pilihan formasi ke-${ada.length + 1} untuk alumni yang sama?\n\nJika ini orang berbeda, tambahkan pembeda pada nama.`, ok: 'Tambahkan' }))) return;
   fill(r); S.rows.push(r); save(); push(r); $('#nn').value = '';
   renderAll();
 });
@@ -572,15 +604,15 @@ $('#more').onclick = () => { F.limit += 50; renderList(); };
   $(s).addEventListener(k === 'q' ? 'input' : 'change', e => { F[k] = e.target.value; F.limit = 50; renderList(); }));
 $('#imp').onchange = e => {
   const rd = new FileReader();
-  rd.onload = () => {
+  rd.onload = async () => {
     try {
       const d = JSON.parse(rd.result); if (!Array.isArray(d.rows)) throw 0;
-      if (confirm(`Impor ${d.rows.length} alumni? ${API ? 'Digabung dengan data yang ada (ID sama akan diperbarui).' : 'Data saat ini akan diganti.'}`)) {
+      if (await ask({ title: `Impor ${d.rows.length} alumni?`, msg: API ? 'Digabung dengan data yang ada (ID sama akan diperbarui).' : 'Data saat ini akan diganti.', ok: 'Impor' })) {
         d.rows.forEach(r => { r.id = r.id || uid(); fixInst(r); if (!BY[r.key]) r.key = ''; });
         if (API) { const m = new Map(S.rows.map(r => [r.id, r])); d.rows.forEach(r => m.set(r.id, r)); S = { rows: [...m.values()] }; push(...d.rows); } else S = { rows: d.rows };
         save(); renderAll();
       }
-    } catch (x) { alert('File JSON tidak valid.'); }
+    } catch (x) { ask({ title: 'Impor gagal', msg: 'File JSON tidak valid.', ok: 'Mengerti', cancel: null }); }
   };
   rd.readAsText(e.target.files[0]); e.target.value = '';
 };
