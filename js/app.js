@@ -130,7 +130,7 @@ function status(r) {
 /* ---------- tabel alumni (beranda) ---------- */
 const rowHtml = (r, i = 0, n = 1) => `<tr data-id="${r.id}"${n > 1 ? ` class="multi${i ? '' : ' first'}"` : ''}><td>` +
   (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}">${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + `</td>` +
-  COLS.map(c => `<td><input data-c="${c}" list="dl" autocomplete="off" placeholder="ketik / pilih" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
+  COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
   `<td class="st">${status(r)}</td><td class="act"><button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini">＋</button> <button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`;
 function renderTable() {
   $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
@@ -182,14 +182,101 @@ function syncAll() {
   });
   stats(); renderRekap(); renderList();
 }
-function suggest(inp) {
-  const r = rowOf(inp), t = norm(inp.value).split(' ').filter(Boolean);
+/* ---------- menu pilihan buatan (pengganti <datalist>) ----------
+   PC   : popup di bawah kolom, bisa diketik, panah atas/bawah + Enter.
+   HP   : panel layar penuh dengan kotak cari (tidak tertutup keyboard). */
+const MOB = () => matchMedia('(max-width:700px), (pointer:coarse)').matches;
+const COLNAME = { inst: 'Instansi / Kementerian', jabatan: 'Jabatan', kual: 'Kualifikasi (prodi)', place: 'Penempatan', jalur: 'Jalur' };
+const ALLOPT = {};
+const allOpts = c => ALLOPT[c] || (ALLOPT[c] = opts({ nama: '' }, c));
+const dd = document.createElement('div');
+dd.id = 'dd'; dd.hidden = true;
+dd.innerHTML = '<div class="dd-h"><b id="dd-t"></b><button type="button" id="dd-x" aria-label="Tutup">✕</button></div><input id="dd-q" type="search" placeholder="Cari…" autocomplete="off"><ul id="dd-l" role="listbox"></ul>';
+document.body.append(dd);
+const D = { inp: null, items: [], act: -1, sheet: false };
+function ddItems(q) {
+  const r = rowOf(D.inp), c = D.inp.dataset.c, t = norm(q).split(' ').filter(Boolean);
   const m = o => { const n = norm(o); return t.every(w => n.includes(w)); };
-  const ok = opts(r, inp.dataset.c).filter(m), okSet = new Set(ok);
-  // pilihan yang cocok dengan kolom lain di atas; sisanya (instansi/jabatan lain) di bawah — memilihnya akan mengosongkan kolom yang tidak cocok
-  const rest = opts({ nama: r.nama }, inp.dataset.c).filter(o => !okSet.has(o) && m(o));
-  $('#dl').innerHTML = [...ok, ...rest].slice(0, 80).map(o => `<option value="${esc(o)}">`).join('');
+  const ok = opts(r, c).filter(m), okSet = new Set(ok);
+  const rest = allOpts(c).filter(o => !okSet.has(o) && m(o));
+  return { ok, rest };
 }
+function ddRender() {
+  const q = D.sheet ? $('#dd-q').value : D.q, { ok, rest } = ddItems(q), LIM = 150;
+  const cur = rowOf(D.inp)[D.inp.dataset.c] || '';   // nilai tersimpan (bukan teks yang sedang diketik)
+  D.items = [];
+  let h = '';
+  if (cur) { D.items.push(''); h += '<li class="clr" data-i="0">✕ Kosongkan kolom ini</li>'; }
+  const add = (arr, other) => arr.slice(0, Math.max(0, LIM - D.items.length)).forEach(o => { D.items.push(o); h += `<li data-i="${D.items.length - 1}"${other ? ' class="other"' : ''}${o === cur ? ' aria-selected="true"' : ''}>${esc(o)}</li>`; });
+  add(ok, false);
+  if (rest.length && D.items.length < LIM) { h += '<li class="sep">Pilihan lain — memilihnya mengosongkan kolom yang tidak cocok</li>'; add(rest, true); }
+  const n = ok.length + rest.length;
+  if (!D.items.length || (D.items.length === 1 && cur)) h += '<li class="sep">Tidak ada pilihan yang cocok</li>';
+  else if (n > LIM) h += `<li class="sep">Menampilkan ${LIM} dari ${nf(n)} — ketik untuk menyaring</li>`;
+  $('#dd-l').innerHTML = h;
+  D.act = -1;
+}
+function ddPlace() {
+  if (D.sheet) {
+    const v = window.visualViewport;
+    dd.style.cssText = `top:${v ? v.offsetTop : 0}px;left:0;right:0;height:${v ? v.height : innerHeight}px`;
+    return;
+  }
+  const r = D.inp.getBoundingClientRect(), w = Math.min(Math.max(r.width, 420), innerWidth - 16);
+  const below = innerHeight - r.bottom - 8, above = r.top - 8, up = below < 220 && above > below, mh = Math.max(140, Math.min(340, up ? above : below));
+  dd.style.cssText = `left:${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px;width:${w}px;max-height:${mh}px;` + (up ? `bottom:${innerHeight - r.top + 2}px` : `top:${r.bottom + 2}px`);
+}
+function ddOpen(inp) {
+  if (!dd.hidden && D.inp === inp) return;
+  D.inp = inp; D.q = ''; D.sheet = MOB();
+  dd.className = D.sheet ? 'sheet' : 'pop';
+  $('#dd-t').textContent = COLNAME[inp.dataset.c];
+  $('#dd-q').value = '';
+  dd.hidden = false; ddRender(); ddPlace();
+  if (D.sheet) { document.body.classList.add('dd-open'); $('#dd-q').focus(); } else inp.select();
+}
+function ddClose() { dd.hidden = true; document.body.classList.remove('dd-open'); D.inp = null; }
+function ddPick(v) {
+  const i = D.inp; if (!i) return;
+  ddClose();
+  i.value = v;
+  i.dispatchEvent(new Event('change', { bubbles: true }));
+}
+const ddEls = () => [...$('#dd-l').querySelectorAll('li[data-i]:not(.clr)')];   // navigasi papan ketik melewati "Kosongkan"
+const ddMove = d => {
+  const els = ddEls(); if (!els.length) return;
+  D.act = (D.act + d + els.length) % els.length;
+  els.forEach((e, k) => e.classList.toggle('act', k === D.act));
+  els[D.act].scrollIntoView({ block: 'nearest' });
+};
+dd.addEventListener('mousedown', e => { if (e.target.id !== 'dd-q') e.preventDefault(); });   // jangan ambil fokus dari kolom (PC)
+$('#dd-l').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) ddPick(D.items[+li.dataset.i]); });
+$('#dd-x').onclick = ddClose;
+$('#dd-q').addEventListener('input', ddRender);
+const ddEnter = () => {   // Enter: pilih baris yang disorot, atau pilihan pertama
+  const els = ddEls(), li = D.act >= 0 ? els[D.act] : els[0];
+  if (li) ddPick(D.items[+li.dataset.i]);
+};
+$('#dd-q').addEventListener('keydown', e => { if (e.key === 'Escape') ddClose(); else if (e.key === 'Enter') { e.preventDefault(); ddEnter(); } else if (e.key === 'ArrowDown') { e.preventDefault(); ddMove(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); ddMove(-1); } });
+const isSel = e => { const i = e.target.closest && e.target.closest('input[data-c]'); return i && i.dataset.c !== 'nama' ? i : null; };
+document.addEventListener('focusin', e => { const i = isSel(e); if (i && !MOB()) ddOpen(i); });
+document.addEventListener('click', e => {
+  const i = isSel(e);
+  if (i) return ddOpen(i);
+  if (!dd.hidden && !D.sheet && !dd.contains(e.target)) ddClose();
+});
+document.addEventListener('input', e => { const i = isSel(e); if (i && !D.sheet) { if (dd.hidden) ddOpen(i); D.q = i.value; ddRender(); ddPlace(); } });
+document.addEventListener('keydown', e => {
+  const i = isSel(e); if (!i || D.sheet || dd.hidden) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); ddMove(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); ddMove(-1); }
+  else if (e.key === 'Enter' && D.act >= 0) { e.preventDefault(); ddEnter(); }
+  else if (e.key === 'Escape' || e.key === 'Tab') ddClose();
+});
+document.addEventListener('focusout', e => { if (isSel(e) && !D.sheet) setTimeout(() => { if (!D.sheet && !(document.activeElement && isSel({ target: document.activeElement }))) ddClose(); }, 0); });
+addEventListener('scroll', e => { if (!dd.hidden && !D.sheet && !dd.contains(e.target)) ddClose(); }, true);
+addEventListener('resize', () => { if (!dd.hidden) ddPlace(); });
+if (window.visualViewport) ['resize', 'scroll'].forEach(ev => visualViewport.addEventListener(ev, () => { if (!dd.hidden && D.sheet) ddPlace(); }));
 function stats() {
   const q = ALL.reduce((s, f) => s + f.total, 0);
   $('#stat').textContent = `${CPNS.data.length} instansi · ${nf(ALL.length)} formasi · ${nf(q)} kuota · ${dn(S.rows)} alumni (${dn(S.rows.filter(r => r.key))} terplot)${S.rows.length > dn(S.rows) ? ` · ${S.rows.length} pilihan formasi` : ''}`;
@@ -345,9 +432,6 @@ document.addEventListener('click', e => {
   else if (a === 'csv') csv();
   else if (a === 'xlsx') excel();
 });
-['focusin', 'input'].forEach(ev => document.addEventListener(ev, e => {
-  const i = e.target.closest('input[data-c]'); if (i && i.dataset.c !== 'nama') suggest(i);
-}));
 document.addEventListener('change', e => {
   const i = e.target.closest('input[data-c]'); if (!i) return;
   const r = rowOf(i), c = i.dataset.c, v = i.value.trim();
