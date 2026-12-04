@@ -65,6 +65,8 @@ js/instansi/kemendukbangga.js   ← KEMENDUKBANGGA/BKKBN: 135 baris penempatan, 
 tools/build_data_kemendukbangga.py ← skrip ekstraksi Lampiran II (kuota) & Lampiran I (kualifikasi) langsung dari PDF (pdfplumber); jalankan: python3 tools/build_data_kemendukbangga.py <pdf>; total divalidasi terhadap 1.049 (966/21/52/10) dan setiap baris kuota harus punya kualifikasi
 js/instansi/kemlu.js             ← KEMLU: 22 baris (kelompok kualifikasi) di 14 jabatan, total 285 formasi (273 umum + 6 Papua + 6 disabilitas; jabatan 1-13 fungsional, 14 pelaksana); kuota per kualifikasi, kolom unit = daftar unit penempatan di Pusat (penempatan final oleh Panitia Seleksi)
 tools/build_data_kemlu.py      ← pembangkit data Kemlu (PDF scan, ditranskripsi manual dari tabel Bagian II hal. 2-7; total divalidasi terhadap 285 dan per jabatan)
+js/instansi/kkp.js               ← KKP: 468 baris penempatan, 60 jabatan, total 2.132 formasi (2.091 umum Lampiran I + 6 disabilitas + 35 Papua Lampiran III); satker = unit eselon I, unit = unit penempatan di bawahnya; syarat wajib tambahan (BST/ANKAPIN/ATKAPIN, STR, TOEFL/IELTS) ada di kolom syarat tiap kualifikasi; jenis: Fungsional / Pelaksana / Awak Kapal Negara
+tools/build_data_kkp.py        ← skrip ekstraksi Lampiran I & III KKP langsung dari PDF (pdfplumber; nama jabatan dibaca dari posisi kata + garis tabel karena sel No/Jabatan digabung lintas halaman); jalankan: python3 tools/build_data_kkp.py <KKP.pdf>; total divalidasi terhadap 452 baris (= jumlah penanda "Tidak Dapat" di PDF), 60 jabatan berurutan, 2.091/6/35
 ```
 
 ## Menambah instansi baru
