@@ -343,7 +343,7 @@ function tab(n) {
   CUR = n; zoomUI();
 }
 
-/* ---------- zoom tabel (Daftar Alumni & Rekap Plot): tombol − / slider / + di pojok kanan bawah, diingat per tab ---------- */
+/* ---------- zoom tabel (Daftar Alumni & Rekap Plot): tombol − / slider / + menempel di pojok kanan bawah kotak tabel, diingat per tab ---------- */
 let CUR = 'alumni';
 const ZOOM = { alumni: 100, rekap: 100 }, ZSEL = { alumni: '#alumni .tw', rekap: '#rkp' };
 try { const z = JSON.parse(localStorage.getItem('cpns-zoom') || '{}'); ['alumni', 'rekap'].forEach(t => { if (z[t] >= 50 && z[t] <= 150) ZOOM[t] = z[t]; }); } catch (e) {}
@@ -354,6 +354,9 @@ document.body.append(zc);
 function zoomUI() {
   const show = CUR === 'alumni' || CUR === 'rekap';
   zc.hidden = !show; if (!show) return;
+  // tidak melayang: tempel tepat di bawah kotak tabel (kanan), di atas tombol Download/Import/Export
+  const anchor = CUR === 'alumni' ? $('#alumni .tw') : $('#rkp');
+  if (anchor.nextElementSibling !== zc) anchor.after(zc);
   $('#zr').value = ZOOM[CUR]; $('#zv').textContent = ZOOM[CUR] + '%';
   $$(ZSEL[CUR]).forEach(el => el.style.zoom = ZOOM[CUR] === 100 ? '' : ZOOM[CUR] / 100);
 }

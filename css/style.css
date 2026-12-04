@@ -73,7 +73,7 @@ header,main{max-width:none;padding:12px 24px}
 body.dd-open{overflow:hidden}
 #tb input[readonly]{cursor:pointer}
 
-#zoom{position:fixed;right:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--card);border:1px solid var(--bd);border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#zoom{display:flex;align-items:center;gap:6px;width:fit-content;margin:6px 0 10px auto;padding:4px 8px;background:var(--card);border:1px solid var(--bd);border-radius:999px}
 #zoom[hidden]{display:none}
 #zoom button{width:32px;height:32px;padding:0;border-radius:50%;font-size:1.1rem;line-height:1;cursor:pointer}
 #zoom #zv{width:auto;min-width:48px;border-radius:999px;padding:0 8px;font-size:.75rem;color:var(--mu)}
