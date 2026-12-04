@@ -59,6 +59,8 @@ js/instansi/kemenkes.js        ← KEMENKES: 9.922 baris PDF (29 baris kembar di
 tools/build_data_kemenkes.py   ← skrip ekstraksi PDF Kemenkes (pdfplumber, per 60 halaman); jalankan: python3 tools/build_data_kemenkes.py <pdf>; total dan urutan nomor divalidasi terhadap 8.560/10.873 dan 1.362/1.739
 js/instansi/kemendikdasmen.js  ← KEMENDIKDASMEN: 1.165 baris, total 3.187 formasi (3.123 umum + 64 disabilitas); SNT 1.460 (guru 1.154 + teknis 306) per regional, UUP/UPT 1.727; JF Guru tanpa kualifikasi di lampiran (mengacu Kepdirjen GTK 59/2026, wajib sertifikat pendidik)
 tools/build_data_kemendikdasmen.py ← skrip ekstraksi Lampiran I dari teks PDF; jalankan: python3 tools/build_data_kemendikdasmen.py <teks.txt> --tulis; total divalidasi terhadap 3.187/64, SNT 1.460, guru 1.154, UUP/UPT 1.727
+js/instansi/kemenkop.js         ← KEMENKOP: 240 baris penempatan, 33 jabatan, total 986 formasi (936 umum + 10 lulusan terbaik/cum laude + 20 disabilitas + 20 Papua); kuota tiap jalur sudah dirinci per baris di Lampiran I; unit ditulis "Satker › Unit – Subunit" (Deputi/Sekretariat Kementerian/Inspektorat)
+tools/build_data_kemenkop.py   ← skrip ekstraksi Lampiran I Kemenkop langsung dari PDF (pdfplumber); jalankan: python3 tools/build_data_kemenkop.py <pdf>; total divalidasi terhadap 986 (936/10/20/20) dan per jabatan terhadap Tabel 1; tata letak kolom tiap halaman dibaca otomatis (hal. 53 berbeda)
 ```
 
 ## Menambah instansi baru
