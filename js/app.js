@@ -48,7 +48,6 @@ function init() {
   opt('#fjenis', [...new Set(ALL.map(f => f.jenis))].map(j => [j, j]));
   opt('#fjenjang', JENJANG.map(j => [j, j]));
   opt('#fjalur', Object.entries(JALUR));
-  opt('#ainst', CPNS.data.map(d => [d.meta.singkatan, d.meta.singkatan]));
   S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; });
   renderLogos();
   renderAll();
@@ -129,29 +128,13 @@ function status(r) {
 }
 
 /* ---------- tabel alumni (beranda) ---------- */
-const BADIDS = new Set(), ISSUE = new Set();   // id baris yang konflik (merah) / konflik+peringatan (untuk filter); diisi oleh renderWarn()
+const BADIDS = new Set();   // id baris yang konflik (diberi warna merah); diisi oleh renderWarn()
 const rowHtml = (r, i = 0, n = 1) => { const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
   (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}">${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + `</td>` +
   COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
   `<td class="st">${status(r)}</td><td class="act"><button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini">＋</button> <button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`; };
-/* ---------- pencarian & filter Daftar Alumni (per alumni; pilihan formasi lain ikut tampil) ---------- */
-const FA = { q: '', inst: '', st: '' };
-const rowOver = r => { const f = BY[r.key]; return !!f && cnt(r.key, r.jalur) > (f.kuota[JREV[r.jalur]] || 0); };
-const stateOk = (r, st) => st === 'belum' ? !BY[r.key] : st === 'ok' ? !!BY[r.key] && !rowOver(r) : st === 'over' ? rowOver(r) : st === 'masalah' ? ISSUE.has(r.id) : true;
-function gMatch(g) {
-  if (FA.inst && !g.some(r => r.inst === FA.inst)) return false;
-  if (FA.st && !g.some(r => stateOk(r, FA.st))) return false;
-  if (FA.q) { const hay = norm(g.map(r => [r.nama, r.inst, r.jabatan, r.kual, r.place, r.jalur].join(' ')).join(' ')); if (!norm(FA.q).split(' ').every(w => hay.includes(w))) return false; }
-  return true;
-}
-const filtOn = () => !!(FA.q || FA.inst || FA.st);
-function syncFilterUI() { $('#aq').value = FA.q; $('#ainst').value = FA.inst; $('#ast').value = FA.st; }
 function renderTable() {
-  const all = alumniGroups(), vis = all.filter(gMatch), on = filtOn();
-  $('#tb').innerHTML = vis.map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') ||
-    `<tr><td colspan="8" class="empty">${all.length ? 'Tidak ada alumni yang cocok dengan pencarian / filter.' : 'Belum ada alumni. Ketik nama di atas lalu Enter.'}</td></tr>`;
-  $('#acount').textContent = all.length ? (on ? `Menampilkan ${vis.length} dari ${all.length} alumni` : `${all.length} alumni`) : '';
-  $('#areset').hidden = !on;
+  $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
 }
 /* ---------- urutan (Daftar Alumni & Rekap Plot): kriteria + arah naik/turun, diingat di browser ---------- */
 const SORT = { alumni: { k: '', d: 'asc' }, rekap: { k: '', d: 'asc' } };
@@ -378,8 +361,8 @@ let WOPEN = null;   // null = otomatis (terbuka jika ada konflik); true/false = 
 document.addEventListener('click', e => { const sm = e.target.closest('details.warn > summary'); if (sm) WOPEN = !sm.parentElement.open; });
 function renderWarn() {
   const W = warnings(), by = l => W.filter(w => w.lvl === l);
-  BADIDS.clear(); ISSUE.clear();
-  W.forEach(w => { if (w.lvl !== 'info') w.ids.forEach(i => ISSUE.add(i)); if (w.lvl === 'bad') w.ids.forEach(i => BADIDS.add(i)); });
+  BADIDS.clear();
+  W.forEach(w => { if (w.lvl === 'bad') w.ids.forEach(i => BADIDS.add(i)); });
   const nb = by('bad').length, nw = by('warn').length, ni = by('info').length;
   let h = '';
   if (W.length) {
@@ -392,8 +375,7 @@ function renderWarn() {
 }
 function gotoRow(id) {
   tab('alumni');
-  let tr = $(`#tb tr[data-id="${id}"]`);
-  if (!tr) { FA.q = FA.inst = FA.st = ''; syncFilterUI(); renderTable(); tr = $(`#tb tr[data-id="${id}"]`); }
+  const tr = $(`#tb tr[data-id="${id}"]`);
   if (!tr) return;
   tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
   tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash');
@@ -599,13 +581,8 @@ $('#addf').addEventListener('submit', e => {
   const ada = grp(r);
   if (ada.length && !confirm(`“${ada[0].nama}” sudah ada di daftar. Tambahkan sebagai pilihan formasi ke-${ada.length + 1} untuk alumni yang sama?\n\n(Batal = tidak menambah. Jika ini orang berbeda, tambahkan pembeda pada nama.)`)) return;
   fill(r); S.rows.push(r); save(); push(r); $('#nn').value = '';
-  FA.q = FA.inst = FA.st = ''; syncFilterUI();   // pastikan baris baru tidak tersembunyi oleh filter
   renderAll();
 });
-$('#aq').addEventListener('input', e => { FA.q = e.target.value; renderTable(); });
-$('#ainst').addEventListener('change', e => { FA.inst = e.target.value; renderTable(); });
-$('#ast').addEventListener('change', e => { FA.st = e.target.value; renderTable(); });
-$('#areset').onclick = () => { FA.q = FA.inst = FA.st = ''; syncFilterUI(); renderTable(); };
 $('#more').onclick = () => { F.limit += 50; renderList(); };
 [['#fq', 'q'], ['#finst', 'inst'], ['#fjenis', 'jenis'], ['#fjenjang', 'jenjang'], ['#fjalur', 'jalur']].forEach(([s, k]) =>
   $(s).addEventListener(k === 'q' ? 'input' : 'change', e => { F[k] = e.target.value; F.limit = 50; renderList(); }));

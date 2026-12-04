@@ -80,11 +80,6 @@ body.dd-open{overflow:hidden}
 #zoom input[type=range]{width:120px;padding:0;border:0;background:transparent;accent-color:var(--ac)}
 @media(max-width:700px){#zoom input[type=range]{width:90px}}
 
-/* pencarian & filter alumni */
-.filtbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
-.filtbar #aq{flex:2 1 260px}.filtbar select{flex:1 1 170px}
-.filtbar #areset[hidden]{display:none}
-
 /* peringatan duplikat & konflik */
 .warn{margin:10px 0;border:1px solid var(--bd);border-radius:10px;background:var(--card);padding:6px 12px}
 .warn.w-bad{border-color:var(--bad)}.warn.w-mid{border-color:#d97706}

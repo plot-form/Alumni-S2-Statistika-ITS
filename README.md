@@ -11,7 +11,6 @@ Web statis (tanpa build) untuk memetakan alumni yang akan mendaftar CPNS ke form
 
 ## Fitur bantu plotting
 - **Peringatan duplikat & konflik** (banner di atas Daftar Alumni dan Rekap Plot; hanya tampil bila ada masalah): kuota terlampaui per jalur, alumni yang memilih formasi yang sama dua kali, nama yang mirip (kemungkinan satu orang ditulis dua kali), dan alumni yang terplot di beberapa formasi. Baris konflik diberi warna merah; "lihat baris" melompat ke barisnya.
-- **Pencarian & filter Daftar Alumni**: cari bebas (nama, instansi, jabatan, prodi, penempatan), filter instansi dan status. Hanya memengaruhi tampilan; Excel/CSV/JSON tetap memuat semua alumni.
 - **Sisa kuota di menu pilihan**: tiap pilihan menampilkan jumlah formasi dan `sisa terisi/kuota` (hijau) atau `penuh` (merah). Dihitung dari alumni lain (alumni yang sedang diisi tidak dihitung); jika kolom Jalur sudah dipilih, kuota dihitung untuk jalur itu saja.
 
 ## Struktur
