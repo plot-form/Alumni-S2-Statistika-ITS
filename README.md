@@ -39,7 +39,7 @@ Catatan: awali `kualifikasi.p` dengan jenjang (`D-III`, `D-IV`, `S-1`, `S-2`, `S
 
 ## Multi-user: simpan data di Google Sheet (Apps Script)
 1. Buat Google Sheet baru → **Extensions → Apps Script**, hapus isi default, tempel isi `apps-script/Code.gs`, simpan.
-2. **Project Settings → Script properties → Add**: nama `KODE`, nilai = kode akses rahasia yang dibagikan ke pengisi.
+2. **Project Settings → Script properties → Add**: nama `KODE`, nilai = kode akses rahasia yang dibagikan ke pengisi. (Opsional: lewati langkah ini jika tidak ingin memakai kode — web akan terbuka untuk siapa saja yang punya link.)
 3. **Deploy → New deployment → Web app** · Execute as: *Me* · Who has access: *Anyone* → Deploy → izinkan akses → salin URL berakhiran `/exec`.
 4. Tempel URL itu ke `API_URL` di `js/config.js`, commit, tunggu GitHub Pages ter-update.
 5. Buka web, masukkan kode akses saat diminta (tersimpan di browser tersebut). Data di sheet **Alumni** (dibuat otomatis) dibaca ulang tiap 15 detik.

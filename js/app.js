@@ -194,6 +194,7 @@ async function excel() {
 const API = typeof API_URL !== 'undefined' ? API_URL : '';
 let kode = localStorage.getItem('cpns-kode') || '', chain = Promise.resolve();
 const dirty = new Set();
+let denied = false;
 const setSync = t => { $('#sync').textContent = API ? t : '💾 Mode lokal (data hanya di browser ini)'; };
 const slim = r => ({ id: r.id, nama: r.nama, inst: r.inst || '', jabatan: r.jabatan || '', kual: r.kual || '', place: r.place || '', jalur: r.jalur || '', key: r.key || '' });
 function send(body, ids) {
@@ -210,9 +211,15 @@ const push = (...rs) => send({ action: 'upsert', rows: rs.map(slim) }, rs.map(r 
 const remove = id => send({ action: 'delete', id }, [id]);
 async function pull(first) {
   if (!API) return setSync();
-  if (!kode) { kode = prompt('Masukkan kode akses:') || ''; if (!kode) return setSync('🔒 Kode akses diperlukan — muat ulang halaman'); }
+  if (denied) return;
   try {
-    const j = await (await fetch(`${API}?action=list&kode=${encodeURIComponent(kode)}`)).json();
+    const get = () => fetch(`${API}?action=list&kode=${encodeURIComponent(kode)}`).then(r => r.json());
+    let j = await get();
+    if (!j.ok && j.error === 'kode') {   // server meminta kode akses
+      kode = prompt(kode ? 'Kode akses salah. Masukkan lagi:' : 'Masukkan kode akses:') || '';
+      if (!kode) { denied = true; return setSync('🔒 Kode akses diperlukan — muat ulang halaman'); }
+      j = await get();
+    }
     if (!j.ok) { kode = ''; localStorage.removeItem('cpns-kode'); return setSync('🔒 Kode akses salah — muat ulang halaman'); }
     localStorage.setItem('cpns-kode', kode);
     if (first === true && !j.rows.length && S.rows.length && confirm(`Google Sheet masih kosong. Unggah ${S.rows.length} alumni dari browser ini?`)) { push(...S.rows); return; }
