@@ -133,10 +133,46 @@ const rowHtml = (r, i = 0, n = 1) => `<tr data-id="${r.id}"${n > 1 ? ` class="mu
   COLS.map(c => `<td><input data-c="${c}" list="dl" autocomplete="off" placeholder="ketik / pilih" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
   `<td class="st">${status(r)}</td><td class="act"><button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini">＋</button> <button data-act="del" class="danger" title="Hapus">✕</button></td></tr>`;
 function renderTable() {
+  $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
+}
+/* ---------- urutan (Daftar Alumni & Rekap Plot): kriteria + arah naik/turun, diingat di browser ---------- */
+const SORT = { alumni: { k: '', d: 'asc' }, rekap: { k: '', d: 'asc' } };
+try { const x = JSON.parse(localStorage.getItem('cpns-sort') || '{}'); ['alumni', 'rekap'].forEach(t => { if (x[t]) SORT[t] = { k: x[t].k || '', d: x[t].d === 'desc' ? 'desc' : 'asc' }; }); } catch (e) {}
+const cmpV = (a, b, d) => {   // nilai kosong selalu di akhir, apa pun arahnya
+  const e = v => v === '' || v == null;
+  if (e(a) && e(b)) return 0; if (e(a)) return 1; if (e(b)) return -1;
+  const c = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'id', { numeric: true, sensitivity: 'base' });
+  return d === 'desc' ? -c : c;
+};
+const sortBy = (arr, t, val) => { const { k, d } = SORT[t]; return k ? arr.map((x, i) => [x, i]).sort((A, B) => cmpV(val(A[0], k), val(B[0], k), d) || A[1] - B[1]).map(x => x[0]) : arr; };
+// Alumni diurutkan per orang (nilai diambil dari pilihan formasi pertamanya); pilihan lain tetap di bawah namanya.
+function alumniGroups() {
   const order = [], by = {};
   S.rows.forEach(r => { const k = pn(r); (by[k] = by[k] || (order.push(k), [])).push(r); });
-  $('#tb').innerHTML = order.map(k => by[k].map((r, i) => rowHtml(r, i, by[k].length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
+  const V = (g, k) => { const r = g[0]; return k === 'nama' ? r.nama : k === 'status' ? (BY[r.key] ? 1 : 0) : r[k]; };
+  return sortBy(order.map(k => by[k]), 'alumni', V);
 }
+const alumniRows = () => alumniGroups().flat();
+function rekapEntries() {
+  const g = {};
+  S.rows.filter(r => BY[r.key]).forEach(r => (g[r.key] = g[r.key] || []).push(r));
+  const over = ([k, rs]) => Object.keys(JALUR).some(j => dn(rs.filter(r => r.jalur === JALUR[j])) > (BY[k].kuota[j] || 0));
+  const V = (e, k) => { const f = BY[e[0]]; return k === 'jabatan' ? f.jabatan : k === 'inst' ? f.inst.singkatan : k === 'place' ? f.place : k === 'alumni' ? dn(e[1]) : k === 'kuota' ? f.total : k === 'status' ? (over(e) ? 1 : 0) : ''; };
+  return sortBy(Object.entries(g), 'rekap', V);
+}
+function sortBar(t, opts) {
+  return `<div class="sortbar"><label>Urutkan <select data-sort="${t}" data-f="k"><option value="">Urutan input</option>${opts.map(([v, l]) => `<option value="${v}"${SORT[t].k === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label>Arah <select data-sort="${t}" data-f="d"><option value="asc"${SORT[t].d === 'asc' ? ' selected' : ''}>Naik (A → Z, kecil → besar)</option><option value="desc"${SORT[t].d === 'desc' ? ' selected' : ''}>Turun (Z → A, besar → kecil)</option></select></label></div>`;
+}
+// kontrol urutan dibuat sekali (tidak ikut digambar ulang oleh sinkronisasi, supaya dropdown yang terbuka tidak tertutup)
+$('#sortA').innerHTML = sortBar('alumni', [['nama', 'Nama'], ['inst', 'Instansi'], ['jabatan', 'Jabatan'], ['kual', 'Kualifikasi (prodi)'], ['place', 'Penempatan'], ['jalur', 'Jalur'], ['status', 'Status (terplot)']]);
+$('#sortR').innerHTML = sortBar('rekap', [['jabatan', 'Jabatan'], ['inst', 'Instansi'], ['place', 'Penempatan'], ['alumni', 'Jumlah alumni'], ['kuota', 'Total kuota'], ['status', 'Status (melebihi kuota)']]);
+document.addEventListener('change', e => {
+  const el = e.target.closest('select[data-sort]'); if (!el) return;
+  SORT[el.dataset.sort][el.dataset.f] = el.value;
+  try { localStorage.setItem('cpns-sort', JSON.stringify(SORT)); } catch (x) {}
+  el.dataset.sort === 'alumni' ? renderTable() : renderRekap();
+});
 const rowOf = el => S.rows.find(x => x.id === el.closest('tr').dataset.id);
 function syncAll() {
   $$('#tb tr[data-id]').forEach(tr => {
@@ -158,9 +194,7 @@ function stats() {
 
 /* ---------- rekap ---------- */
 function renderRekap() {
-  const g = {};
-  S.rows.filter(r => BY[r.key]).forEach(r => (g[r.key] = g[r.key] || []).push(r));
-  const rows = Object.entries(g).map(([k, rs]) => {
+  const rows = rekapEntries().map(([k, rs]) => {
     const f = BY[k];
     const bad = Object.keys(JALUR).some(j => dn(rs.filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0));
     return `<tr><td><b>${esc(f.jabatan)}</b><br><span class="muted">${esc(f.inst.singkatan)} · No. ${f.id}</span></td><td>${esc(f.place)}</td>
@@ -219,7 +253,7 @@ function download(name, text, type) {
 }
 function csv() {
   const L = [['Nama', 'Pilihan ke-', 'Instansi', 'Jabatan', 'Kualifikasi', 'Penempatan', 'Jalur', 'Kuota jalur', 'Alumni di formasi ini', 'No. formasi']];
-  S.rows.forEach(r => {
+  alumniRows().forEach(r => {
     const f = BY[r.key];
     L.push([r.nama, grp(r).indexOf(r) + 1, r.inst, r.jabatan, r.kual, r.place, r.jalur, f ? f.kuota[JREV[r.jalur]] || 0 : '', f ? cnt(r.key, r.jalur) : '', f ? f.id : '']);
   });
@@ -237,13 +271,12 @@ function loadXLSX() {
 async function excel() {
   try { await loadXLSX(); } catch (e) { return alert('Library Excel gagal dimuat (perlu internet). Gunakan Download CSV.'); }
   const A = [['No', 'Nama', 'Pilihan ke-', 'Instansi', 'Jabatan', 'Kualifikasi', 'Penempatan', 'Jalur', 'Kuota jalur', 'Alumni di formasi ini', 'No. formasi', 'Halaman PDF', 'Status']];
-  S.rows.forEach((r, i) => {
+  alumniRows().forEach((r, i) => {
     const f = BY[r.key], k = f ? f.kuota[JREV[r.jalur]] || 0 : '', c = f ? cnt(r.key, r.jalur) : '';
     A.push([i + 1, r.nama, grp(r).indexOf(r) + 1, r.inst, r.jabatan, r.kual, r.place, r.jalur, k, c, f ? f.id : '', f ? (f.hal || '') : '', !f ? 'Belum lengkap' : c > k ? 'Melebihi kuota' : 'Dalam kuota']);
   });
-  const G = {}; S.rows.filter(r => BY[r.key]).forEach(r => (G[r.key] = G[r.key] || []).push(r));
   const B = [['Instansi', 'No. formasi', 'Jabatan', 'Penempatan', 'Kuota', 'Alumni terplot', 'Status']];
-  Object.entries(G).forEach(([k, rs]) => {
+  rekapEntries().forEach(([k, rs]) => {
     const f = BY[k], bad = Object.keys(JALUR).some(j => dn(rs.filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0));
     B.push([f.inst.singkatan, f.id, f.jabatan, f.place, Object.entries(f.kuota).map(([j, n]) => `${JALUR[j]}: ${n}`).join('; '), rs.map(r => `${r.nama} (${r.jalur})`).join('; '), bad ? 'Melebihi kuota' : 'Dalam kuota']);
   });
