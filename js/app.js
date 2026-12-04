@@ -198,7 +198,8 @@ function renderList() {
 function renderAll() { stats(); renderTable(); renderRekap(); renderList(); }
 // Klik logo instansi -> buka tab Jelajah Formasi dengan filter instansi terpilih.
 function gotoInstansi(id) {
-  F.inst = id; F.limit = 50;
+  F = { q: '', inst: id, jenis: '', jenjang: '', jalur: '', limit: 50 };   // filter lain direset: jenis jabatan dsb. berbeda tiap instansi
+  $('#fq').value = ''; ['#fjenis', '#fjenjang', '#fjalur'].forEach(i => $(i).value = '');
   $('#finst').value = id;
   tab('formasi'); renderList();
   window.scrollTo({ top: 0, behavior: 'smooth' });

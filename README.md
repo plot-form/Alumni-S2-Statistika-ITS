@@ -41,6 +41,8 @@ js/instansi/kemenham.js        ← KEMENHAM: 8 jabatan, total 1.000 formasi (895
 tools/build_data_kemenham.py   ← pembangkit data KEMENHAM (diketik manual dari Lampiran I, total divalidasi terhadap baris TOTAL 895/25/10/70)
 js/instansi/kemenkum.js        ← KEMENKUM: 15 jabatan, total 1.297 formasi (1.219 umum + 26 cum laude + 26 disabilitas + 26 OAP); penempatan hanya "Unit Pusat" / "Unit Pusat dan Kantor Wilayah" / "Unit Pusat dan Balai Pelatihan Hukum"
 tools/build_data_kemenkum.py   ← pembangkit data KEMENKUM (diketik manual dari Lampiran, total divalidasi terhadap baris Jumlah Kebutuhan 1.219/26/26/26 dan per jabatan)
+js/instansi/kemenkes.js        ← KEMENKES: 9.922 baris PDF (29 baris kembar digabung → 9.893 formasi), 94 jabatan, total 12.612 formasi (Tenaga Medis 10.873 + Tenaga Kesehatan 1.739); PDF sumber tidak merinci jalur sehingga seluruhnya dicatat jalur umum; id formasi A-<no> (medis) / B-<no> (kesehatan); data diringkas lewat tabel acuan (J/S/R) di dalam file
+tools/build_data_kemenkes.py   ← skrip ekstraksi PDF Kemenkes (pdfplumber, per 60 halaman); jalankan: python3 tools/build_data_kemenkes.py <pdf>; total dan urutan nomor divalidasi terhadap 8.560/10.873 dan 1.362/1.739
 ```
 
 ## Menambah instansi baru
