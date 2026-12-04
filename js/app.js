@@ -184,8 +184,11 @@ function syncAll() {
 }
 function suggest(inp) {
   const r = rowOf(inp), t = norm(inp.value).split(' ').filter(Boolean);
-  $('#dl').innerHTML = opts(r, inp.dataset.c).filter(o => { const n = norm(o); return t.every(w => n.includes(w)); })
-    .slice(0, 80).map(o => `<option value="${esc(o)}">`).join('');
+  const m = o => { const n = norm(o); return t.every(w => n.includes(w)); };
+  const ok = opts(r, inp.dataset.c).filter(m), okSet = new Set(ok);
+  // pilihan yang cocok dengan kolom lain di atas; sisanya (instansi/jabatan lain) di bawah — memilihnya akan mengosongkan kolom yang tidak cocok
+  const rest = opts({ nama: r.nama }, inp.dataset.c).filter(o => !okSet.has(o) && m(o));
+  $('#dl').innerHTML = [...ok, ...rest].slice(0, 80).map(o => `<option value="${esc(o)}">`).join('');
 }
 function stats() {
   const q = ALL.reduce((s, f) => s + f.total, 0);
@@ -351,6 +354,13 @@ document.addEventListener('change', e => {
   if (c === 'nama') { if (!v) { i.value = r.nama; return; } const g = grp(r); g.forEach(x => x.nama = v); push(...g.filter(x => x !== r)); }
   else if (!v) r[c] = '';
   else if (opts(r, c).includes(v)) r[c] = v;
+  else if (opts({ nama: r.nama }, c).includes(v)) {   // nilai sah tapi tidak cocok dengan kolom lain: ganti, lalu pertahankan kolom lain yang masih cocok dan kosongkan sisanya
+    const t = { nama: r.nama, [c]: v };
+    for (const k of COLS) if (k !== c && r[k] && opts(t, k).includes(r[k])) t[k] = r[k];
+    COLS.forEach(k => r[k] = t[k] || '');
+    r.key = ''; r.n = undefined;
+    $$('#tb tr[data-id="' + r.id + '"] input[data-c]').forEach(x => { if (x.dataset.c !== 'nama') x.value = r[x.dataset.c] || ''; });
+  }
   else { r[c] = ''; i.value = ''; i.placeholder = 'pilih dari daftar yang muncul'; }
   if (c !== 'nama') fill(r);
   save(); push(r); syncAll(); i.value = r[c] || ''; if (c === 'nama') renderAll();
