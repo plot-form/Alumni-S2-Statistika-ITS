@@ -4,4 +4,4 @@ const INSTANSI_FILES = ['kemdiktisaintek'];
 
 // Isi dengan URL Web App Apps Script (berakhiran /exec) agar data alumni tersimpan di Google Sheet dan bisa diisi banyak orang.
 // Kosongkan untuk mode lokal (data hanya di browser masing-masing).
-const API_URL = 'https://script.google.com/macros/s/AKfycbw391kcCG1Wm57FpLgzB6TQFiMOp2zmrG5TY95gwyJNpg6OCAVQgtNsGcUNKznf1suH4g/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbykvGQ4TF39yMyOdHboH46c_7mHsDx2XCgoZzUILLMqkuauR9KUKol4ufaSwNKWYzAm/exec';
