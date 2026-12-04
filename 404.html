@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Mengalihkan…</title>
+<script>
+/* GitHub Pages hanya punya index.html di root, jadi URL berbentuk path seperti
+   /Alumni-ITS/Jelajah-Formasi/BGN jatuh ke 404.html ini. Di sini diubah ke bentuk hash
+   (/Alumni-ITS/#Jelajah-Formasi/BGN) yang dibaca app.js. */
+(function () {
+  var pages = ['daftar-alumni', 'rekap-plot', 'jelajah-formasi'];
+  var seg = location.pathname.split('/');
+  var i = -1;
+  for (var k = 0; k < seg.length; k++) if (pages.indexOf(seg[k].toLowerCase()) >= 0) { i = k; break; }
+  var base = i >= 0 ? seg.slice(0, i).join('/') + '/' : location.pathname.replace(/[^\/]*$/, '');
+  var rest = i >= 0 ? seg.slice(i).filter(Boolean).join('/') : '';
+  location.replace(base + location.search + (rest ? '#' + rest : ''));
+})();
+</script>
+</head>
+<body>Mengalihkan…</body>
+</html>

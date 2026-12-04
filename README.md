@@ -9,6 +9,17 @@ Web statis (tanpa build) untuk memetakan alumni yang akan mendaftar CPNS ke form
 
 > Beranda berupa tabel alumni: ketik nama, lalu kolom Instansi, Jabatan, Kualifikasi, Penempatan, Jalur diisi dengan memilih dari daftar yang diambil dari file `js/instansi/*.js`. Satu alumni bisa punya beberapa pilihan formasi: klik **＋** di barisnya (atau ketik nama yang sama lagi) dan pilihan baru muncul di bawah namanya sebagai "Pilihan 2, 3, …". Alumni dikenali dari **nama** (huruf besar/kecil diabaikan), jadi dua orang bernama sama akan dianggap satu orang. Kuota dihitung per alumni unik, bukan per baris. Data alumni disimpan di localStorage browser masing-masing (tidak ikut ke repo); untuk berbagi antar pengurus dan cadangan, pakai Google Sheet (lihat bagian Multi-user). Unduh Excel/CSV lewat tab Rekap.
 
+## Navigasi halaman (URL)
+| URL | Halaman |
+|---|---|
+| `/Alumni-ITS/` (tanpa hash) | otomatis ke `#Daftar-Alumni` |
+| `/Alumni-ITS/#Daftar-Alumni` | Daftar Alumni |
+| `/Alumni-ITS/#Rekap-Plot` | Rekap Plot |
+| `/Alumni-ITS/#Jelajah-Formasi` | Jelajah Formasi (semua instansi) |
+| `/Alumni-ITS/#Jelajah-Formasi/BGN` | Jelajah Formasi, terfilter instansi (klik logo / pilih dropdown instansi; nama = singkatan instansi) |
+
+Reload, tombol back/forward, dan link yang dibagikan membuka halaman yang sama. `404.html` mengalihkan URL berbentuk path (`/Alumni-ITS/Jelajah-Formasi/BGN`) ke bentuk hash di atas. Logikanya ada di `js/app.js` (bagian "navigasi halaman lewat URL").
+
 ## Fitur bantu plotting
 - **Peringatan duplikat & konflik** (banner di atas Daftar Alumni dan Rekap Plot; hanya tampil bila ada masalah): kuota terlampaui per jalur, alumni yang memilih formasi yang sama dua kali, nama yang mirip (kemungkinan satu orang ditulis dua kali), dan alumni yang terplot di beberapa formasi. Baris konflik diberi warna merah; "lihat baris" melompat ke barisnya.
 

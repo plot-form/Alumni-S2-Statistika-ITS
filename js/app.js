@@ -51,6 +51,7 @@ function init() {
   S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; });
   renderLogos();
   renderAll();
+  route();   // data sudah ada: terapkan filter instansi dari URL (mis. #Jelajah-Formasi/BGN)
   pull(true); if (API) setInterval(pull, 15000);
 }
 
@@ -442,19 +443,54 @@ function renderList() {
   $('#more').hidden = r.length <= F.limit;
 }
 function renderAll() { stats(); renderTable(); renderRekap(); renderList(); }
-// Klik logo instansi -> buka tab Jelajah Formasi dengan filter instansi terpilih.
-function gotoInstansi(id) {
-  F = { q: '', inst: id, jenis: '', jenjang: '', jalur: '', limit: 50 };   // filter lain direset: jenis jabatan dsb. berbeda tiap instansi
-  $('#fq').value = ''; ['#fjenis', '#fjenjang', '#fjalur'].forEach(i => $(i).value = '');
-  $('#finst').value = id;
-  tab('formasi'); renderList();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+// Klik logo instansi -> buka tab Jelajah Formasi dengan filter instansi terpilih (URL: #Jelajah-Formasi/BGN).
+function gotoInstansi(id) { navigate('formasi', id); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function tab(n) { navigate(n); }
+
+/* ---------- navigasi halaman lewat URL (hash) ----------
+   #Daftar-Alumni · #Rekap-Plot · #Jelajah-Formasi · #Jelajah-Formasi/BGN (filter instansi)
+   Tanpa hash -> #Daftar-Alumni. Reload / tombol back-forward / link yang dibagikan membuka halaman yang sama. */
+const ROUTES = { alumni: 'Daftar-Alumni', rekap: 'Rekap-Plot', formasi: 'Jelajah-Formasi' };
+const TITLES = { alumni: 'Daftar Alumni', rekap: 'Rekap Plot', formasi: 'Jelajah Formasi' };
+const BASE_TITLE = document.title;
+const instSlug = id => { const d = CPNS.data.find(x => x.meta.id === id); return d ? encodeURIComponent(d.meta.singkatan.replace(/\s+/g, '-')) : ''; };
+const hashFor = (n, inst) => '#' + ROUTES[n] + (n === 'formasi' && inst ? '/' + instSlug(inst) : '');
+function navigate(n, inst) {
+  if (n === 'formasi' && inst === undefined) inst = F.inst;   // klik tab: pertahankan filter instansi yang sedang aktif
+  const h = hashFor(n, inst);
+  if (location.hash === h) return route();
+  location.hash = h;
+  route();   // langsung diterapkan (hashchange menyusul & aman dipanggil ulang)
 }
-function tab(n) {
+function showTab(n) {
   $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
   ['alumni', 'rekap', 'formasi'].forEach(t => $('#' + t).hidden = t !== n);
   CUR = n; zoomUI();
+  document.title = TITLES[n] + ' · ' + BASE_TITLE;
 }
+function route() {
+  let raw = location.hash.replace(/^#\/?/, '');
+  try { raw = decodeURIComponent(raw); } catch (e) { raw = ''; }   // hash rusak (mis. %E0%A4) -> dianggap kosong, jatuh ke halaman default
+  const parts = raw.split('/').filter(Boolean);
+  const page = Object.keys(ROUTES).find(k => norm(ROUTES[k]) === norm(parts[0]));
+  if (!page) {   // kosong / tidak dikenal -> halaman default
+    history.replaceState(null, '', location.pathname + location.search + hashFor('alumni'));
+    return showTab('alumni');
+  }
+  if (page === 'formasi' && CPNS.data.length) {
+    const d = parts[1] && CPNS.data.find(x => norm(x.meta.singkatan) === norm(parts[1]) || norm(x.meta.id) === norm(parts[1]));
+    const id = d ? d.meta.id : '';
+    if (F.inst !== id) {   // filter lain direset: jenis jabatan dsb. berbeda tiap instansi
+      F = { q: '', inst: id, jenis: '', jenjang: '', jalur: '', limit: 50 };
+      $('#fq').value = ''; ['#fjenis', '#fjenjang', '#fjalur'].forEach(i => $(i).value = '');
+      $('#finst').value = id;
+      renderList();
+    }
+    if (parts[1] && !d) history.replaceState(null, '', location.pathname + location.search + hashFor('formasi'));   // instansi tidak dikenal
+  }
+  showTab(page);
+}
+window.addEventListener('hashchange', route);
 
 /* ---------- zoom tabel (Daftar Alumni & Rekap Plot): tombol − / slider / + menempel di pojok kanan bawah kotak tabel, diingat per tab ---------- */
 let CUR = 'alumni';
@@ -636,6 +672,9 @@ $('#addf').addEventListener('submit', async e => {
 });
 $('#more').onclick = () => { F.limit += 50; renderList(); };
 [['#fq', 'q'], ['#finst', 'inst'], ['#fjenis', 'jenis'], ['#fjenjang', 'jenjang'], ['#fjalur', 'jalur']].forEach(([s, k]) =>
-  $(s).addEventListener(k === 'q' ? 'input' : 'change', e => { F[k] = e.target.value; F.limit = 50; renderList(); }));
+  $(s).addEventListener(k === 'q' ? 'input' : 'change', e => {
+    F[k] = e.target.value; F.limit = 50; renderList();
+    if (k === 'inst') { const h = hashFor('formasi', F.inst); if (location.hash !== h) history.pushState(null, '', location.pathname + location.search + h); }   // URL ikut filter instansi
+  }));
 load();
-tab('alumni');
+route();
