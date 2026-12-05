@@ -422,6 +422,7 @@ document.addEventListener('scroll', () => { ptip.hidden = true; }, true);
 let PETADOC = true;
 try { PETADOC = localStorage.getItem('cpns-petadoc') !== '0'; } catch (e) {}
 /* ---------- peta sebaran: satu dot = satu formasi yang sudah terisi alumni, diletakkan di dalam provinsinya ---------- */
+let PRANKALL = false;   // daftar peringkat: false = 8 teratas saja
 let PETAHL = '';   // provinsi yang sedang disorot (klik baris peringkat / provinsi di peta)
 /* Zoom & geser peta: yang diubah hanya viewBox SVG (PV = {x,y,w,h}; null = peta penuh). Dot dikecilkan saat zoom-in
    supaya dot yang bertumpuk terpisah. Pilihan wilayah (Sumatera, Jawa, ...) = zoom otomatis ke kotak batas provinsinya. */
@@ -558,11 +559,11 @@ function renderPeta() {
   const nAl = new Set(ents.flatMap(e => e[1].map(pn))).size;
   const box = (n, t, c) => `<div class="pbox${c ? ' ' + c : ''}"><b>${nf(n)}</b><span>${t}</span></div>`;
   el.innerHTML = `<div class="card peta"><div class="peta-h"><h3>Peta sebaran formasi terisi</h3><div class="seg" role="group" aria-label="Tambah peta ke dokumen Excel"><span>Tambah ke dokumen:</span><button type="button" data-act="petadoc" data-v="1" aria-pressed="${PETADOC}"${PETADOC ? ' class="on"' : ''}>Ya</button><button type="button" data-act="petadoc" data-v="0" aria-pressed="${!PETADOC}"${PETADOC ? '' : ' class="on"'}>Tidak</button></div></div>
-    <div class="pboxes">${box(rank.length, 'provinsi terjangkau')}${box(ents.length, 'formasi terisi')}${box(nAl, 'alumni')}${box(nBad, 'melebihi kuota', nBad ? 'warn' : '')}</div>
+    <div class="pboxes">${box(rank.length, 'provinsi')}${box(ents.length, 'formasi')}${box(nAl, 'alumni')}${box(nBad, 'melebihi kuota', nBad ? 'warn' : '')}</div>
     <div class="ptools"><div class="pz" role="group" aria-label="Zoom peta"><button type="button" data-act="pz" data-v="in" title="Perbesar" aria-label="Perbesar">+</button><button type="button" data-act="pz" data-v="out" title="Perkecil" aria-label="Perkecil">−</button><button type="button" data-act="pz" data-v="reset"${PV ? '' : ' disabled'}>Reset</button></div><div class="pregs" role="group" aria-label="Zoom ke wilayah">${['', ...Object.keys(REG)].map(n => `<button type="button" class="preg${n === PREG ? ' on' : ''}" data-act="preg" data-v="${esc(n)}" aria-pressed="${n === PREG}">${n || 'Semua'}</button>`).join('')}</div><span class="muted phint">${coarse ? 'Cubit/seret saat diperbesar' : 'Ctrl + scroll untuk zoom, seret untuk menggeser'}</span></div>
     <svg${PV ? ' class="zm"' : ''} viewBox="${vw.x.toFixed(1)} ${vw.y.toFixed(1)} ${vw.w.toFixed(1)} ${vw.h.toFixed(1)}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${hl}${dots}${hits}</svg>
-    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta) · satu dot = satu formasi terisi · warna provinsi makin pekat = formasi terisi makin banyak · ${coarse ? 'ketuk dot dua kali' : 'klik dot'} untuk membuka formasinya</p>
-    <div class="prank" role="list" aria-label="Peringkat provinsi menurut jumlah formasi terisi">${rank.map(([n, c]) => `<button type="button" role="listitem" class="rk${n === PETAHL ? ' on' : ''}" data-act="pethl" data-v="${esc(n)}" aria-pressed="${n === PETAHL}"><span class="rn">${esc(n)}</span><span class="rb"><i style="width:${(c / mx * 100).toFixed(0)}%"></i></span><b>${c}</b></button>`).join('')}</div>
+    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta) · satu dot = satu formasi<span class="phelp"> · warna provinsi makin pekat = formasi terisi makin banyak · ${coarse ? 'ketuk dot dua kali' : 'klik dot'} untuk membuka formasinya</span></p>
+    <div class="prank" role="list" aria-label="Peringkat provinsi menurut jumlah formasi terisi">${rank.slice(0, PRANKALL || rank.length <= 8 ? rank.length : 8).map(([n, c]) => `<button type="button" role="listitem" class="rk${n === PETAHL ? ' on' : ''}" data-act="pethl" data-v="${esc(n)}" aria-pressed="${n === PETAHL}"><span class="rn">${esc(n)}</span><span class="rb"><i style="width:${(c / mx * 100).toFixed(0)}%"></i></span><b>${c}</b></button>`).join('')}</div>${rank.length > 8 ? `<button type="button" class="lk-more" data-act="rankall">${PRANKALL ? 'Ringkas daftar' : `Lihat semua ${rank.length} provinsi`}</button>` : ''}
     <p class="muted">${nf(ents.length - pusat.length)} formasi di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}. Klik provinsi di peta atau di daftar untuk menyorotnya.</p>
     ${pusat.length ? `<p class="muted">${nf(pusat.length)} formasi (${nalPusat} alumni) tidak tampil di peta karena lokasinya belum tercantum di data.</p>` : ''}</div>`;
   petaWire(el.querySelector('svg'));
@@ -880,6 +881,7 @@ document.addEventListener('click', async e => {
   else if (a === 'petapng') petaPng();
   else if (a === 'pz') { const sv = $('#peta svg'), v = pview(); if (t.dataset.v === 'reset') petaRegion(sv, ''); else petaZoomAt(sv, t.dataset.v === 'in' ? 1.6 : 1 / 1.6, v.x + v.w / 2, v.y + v.h / 2); }
   else if (a === 'preg') petaRegion($('#peta svg'), t.dataset.v);
+  else if (a === 'rankall') { PRANKALL = !PRANKALL; renderPeta(); }
   else if (a === 'pethl') { PETAHL = PETAHL === t.dataset.v ? '' : t.dataset.v; renderPeta(); }
   else if (a === 'clearonly') { F.only = ''; F.limit = 50; renderList(); }
   else if (a === 'petadoc') { PETADOC = t.dataset.v === '1'; try { localStorage.setItem('cpns-petadoc', PETADOC ? '1' : '0'); } catch (x) {} renderPeta(); }
