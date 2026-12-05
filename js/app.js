@@ -558,7 +558,7 @@ function renderPeta() {
   const nBad = ents.filter((e, k) => { const f = BY[e[0]]; return Object.keys(JALUR).some(j => dn(e[1].filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0)); }).length;
   const nAl = new Set(ents.flatMap(e => e[1].map(pn))).size;
   const box = (n, t, c) => `<div class="pbox${c ? ' ' + c : ''}"><b>${nf(n)}</b><span>${t}</span></div>`;
-  el.innerHTML = `<div class="card peta"><div class="peta-h"><h3>Peta sebaran formasi terisi</h3><div class="seg" role="group" aria-label="Tambah peta ke dokumen Excel"><span>Tambah ke dokumen:</span><button type="button" data-act="petadoc" data-v="1" aria-pressed="${PETADOC}"${PETADOC ? ' class="on"' : ''}>Ya</button><button type="button" data-act="petadoc" data-v="0" aria-pressed="${!PETADOC}"${PETADOC ? '' : ' class="on"'}>Tidak</button></div></div>
+  el.innerHTML = `<div class="card peta"><div class="peta-h"><h3>Peta sebaran minat formasi</h3><div class="seg" role="group" aria-label="Tambah peta ke dokumen Excel"><span>Tambah ke dokumen:</span><button type="button" data-act="petadoc" data-v="1" aria-pressed="${PETADOC}"${PETADOC ? ' class="on"' : ''}>Ya</button><button type="button" data-act="petadoc" data-v="0" aria-pressed="${!PETADOC}"${PETADOC ? '' : ' class="on"'}>Tidak</button></div></div>
     <div class="pboxes">${box(rank.length, 'provinsi')}${box(ents.length, 'formasi')}${box(nAl, 'alumni')}${box(nBad, 'melebihi kuota', nBad ? 'warn' : '')}</div>
     <div class="ptools"><div class="pz" role="group" aria-label="Zoom peta"><button type="button" data-act="pz" data-v="in" title="Perbesar" aria-label="Perbesar">+</button><button type="button" data-act="pz" data-v="out" title="Perkecil" aria-label="Perkecil">−</button><button type="button" data-act="pz" data-v="reset"${PV ? '' : ' disabled'}>Reset</button></div><div class="pregs" role="group" aria-label="Zoom ke wilayah">${['', ...Object.keys(REG)].map(n => `<button type="button" class="preg${n === PREG ? ' on' : ''}" data-act="preg" data-v="${esc(n)}" aria-pressed="${n === PREG}">${n || 'Semua'}</button>`).join('')}</div><span class="muted phint">${coarse ? 'Cubit/seret saat diperbesar' : 'Ctrl + scroll untuk zoom, seret untuk menggeser'}</span></div>
     <svg${PV ? ' class="zm"' : ''} viewBox="${vw.x.toFixed(1)} ${vw.y.toFixed(1)} ${vw.w.toFixed(1)} ${vw.h.toFixed(1)}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${hl}${dots}${hits}</svg>
@@ -763,7 +763,7 @@ async function excel() {
   let img = null; if (PETADOC) try { img = await petaImage(); } catch (e) {}
   if (img) {
     const ws = wb.addWorksheet('Peta Sebaran'), iw = 900, ih = Math.round(iw * img.h / img.w);
-    ws.getCell('A1').value = 'Peta sebaran formasi terisi (hijau = dalam kuota, merah = melebihi kuota, abu-abu = unit pusat di Jakarta; satu dot = satu formasi)';
+    ws.getCell('A1').value = 'Peta sebaran minat formasi (hijau = dalam kuota, merah = melebihi kuota, abu-abu = unit pusat di Jakarta; satu dot = satu formasi)';
     ws.getCell('A1').font = { bold: true };
     ws.addImage(wb.addImage({ base64: img.dataUrl, extension: 'png' }), { tl: { col: 0, row: 2 }, ext: { width: iw, height: ih } });
     const r0 = Math.ceil(ih / 20) + 5;
