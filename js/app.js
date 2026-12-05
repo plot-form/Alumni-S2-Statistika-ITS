@@ -793,3 +793,19 @@ $('#more').onclick = () => { F.limit += 50; renderList(); };
   }));
 load();
 route();
+
+// Animasi latar header: simbol & rumus statistika melayang pelan. Dimatikan otomatis bila pengguna memilih "kurangi gerakan".
+(function mathBg() {
+  const hd = document.querySelector('header');
+  if (!hd || hd.querySelector('.mathbg') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const T = ['Σ', 'π', 'μ', 'σ²', 'x̄', '∫', 'β', 'α', '√n', '±', '≈', 'χ²', 'ρ', 'λ', 'θ̂', 'H₀', 'p < 0,05', 'r = 0,87', 'z = (x−μ)/σ', 'N(μ, σ²)', 'E[X]', 'Var(X)', 'Σ(xᵢ−x̄)²', 'ŷ = a + bx', 'P(A|B)', 'R²', '∂', '∞', 'Δ', 'ε'];
+  const box = document.createElement('div'); box.className = 'mathbg'; box.setAttribute('aria-hidden', 'true');
+  const n = innerWidth < 640 ? 12 : 22, rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span'), t = T[i % T.length], dur = rnd(22, 40);
+    s.textContent = t;
+    s.style.cssText = `--x:${((i + rnd(0.1, 0.9)) / n * 100).toFixed(1)}%;--s:${t.length > 3 ? rnd(13, 17).toFixed(0) : rnd(22, 38).toFixed(0)}px;--d:${dur.toFixed(1)}s;--dl:${(-rnd(0, dur)).toFixed(1)}s;--o:${rnd(0.1, 0.2).toFixed(2)};--dx:${rnd(-40, 40).toFixed(0)}px;--dy:-${(hd.offsetHeight + 80)}px;--r0:${rnd(-15, 15).toFixed(0)}deg;--r1:${rnd(-25, 25).toFixed(0)}deg`;
+    box.appendChild(s);
+  }
+  hd.insertBefore(box, hd.firstChild);
+})();

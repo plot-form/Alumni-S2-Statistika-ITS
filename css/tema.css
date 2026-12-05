@@ -37,3 +37,16 @@ tr.conf td{background:color-mix(in srgb,var(--bad) 8%,transparent)}
 tr.conf td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
 tr.flash td{animation:flbg 1.8s ease-out}
 @keyframes flbg{0%,55%{background:color-mix(in srgb,#f5b301 45%,transparent)}100%{background:transparent}}
+
+/* Latar header: simbol & rumus statistika melayang pelan (hanya transform/opacity agar ringan) */
+html[data-tema=kampus] header{position:relative;overflow:hidden}
+html[data-tema=kampus] header>*{position:relative;z-index:1}
+html[data-tema=kampus] header>.mathbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.mathbg span{position:absolute;bottom:-40px;left:var(--x);font:italic 600 var(--s)/1 "Cambria Math","Times New Roman",Georgia,serif;color:#fff;white-space:nowrap;opacity:0;will-change:transform,opacity;animation:mathfloat var(--d) linear var(--dl) infinite}
+@keyframes mathfloat{
+  0%{transform:translate3d(0,0,0) rotate(var(--r0));opacity:0}
+  12%{opacity:var(--o)}
+  88%{opacity:var(--o)}
+  100%{transform:translate3d(var(--dx),var(--dy),0) rotate(var(--r1));opacity:0}
+}
+@media (prefers-reduced-motion:reduce){.mathbg{display:none}}
