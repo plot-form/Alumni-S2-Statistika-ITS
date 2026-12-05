@@ -774,12 +774,15 @@ document.addEventListener('change', e => {
   if (c !== 'nama') fill(r);
   save(); push(r); syncAll(); i.value = r[c] || ''; if (c === 'nama') renderAll();
 });
+/* Pesan validasi kolom nama dalam Bahasa Indonesia (menggantikan pesan bawaan browser, termasuk tooltip saat hover). */
+const syncNn = () => $('#nn').setCustomValidity($('#nn').value.trim() ? '' : 'Silakan isi kolom ini.');
+$('#nn').addEventListener('input', syncNn); syncNn();
 $('#addf').addEventListener('submit', async e => {
   e.preventDefault();
   const r = { id: uid(), nama: $('#nn').value.trim() }; if (!r.nama) return;
   const ada = grp(r);
   if (ada.length && !(await ask({ title: 'Nama sudah ada', msg: `“${ada[0].nama}” sudah ada di daftar.\nTambahkan sebagai pilihan formasi ke-${ada.length + 1} untuk alumni yang sama?\n\nJika ini orang berbeda, tambahkan pembeda pada nama.`, ok: 'Tambahkan' }))) return;
-  fill(r); S.rows.push(r); save(); push(r); $('#nn').value = '';
+  fill(r); S.rows.push(r); save(); push(r); $('#nn').value = ''; syncNn();
   renderAll();
 });
 $('#more').onclick = () => { F.limit += 50; renderList(); };
