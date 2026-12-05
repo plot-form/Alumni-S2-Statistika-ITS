@@ -129,8 +129,9 @@ function opts(r, col) {
   return [...s].sort();
 }
 // Isi otomatis kolom yang hanya punya satu pilihan, lalu tentukan formasi final.
+const HOLD = {};   // id baris -> kolom yang sengaja dikosongkan pengguna: tidak diisi otomatis lagi sampai pengguna memilih nilainya
 function fill(r) {
-  for (let i = 0; i < 3; i++) for (const c of COLS) if (!r[c]) { const o = opts(r, c); if (o.length === 1) r[c] = o[0]; }
+  for (let i = 0; i < 3; i++) for (const c of COLS) if (!r[c] && HOLD[r.id] !== c) { const o = opts(r, c); if (o.length === 1) r[c] = o[0]; }
   const c = cands(r, ''), need = COLS.filter(k => k !== 'kual' || c.some(f => f.qs.size));
   r.n = c.length; r.key = need.every(k => r[k]) && c.length ? c[0].key : '';
 }
@@ -166,7 +167,7 @@ const cmpV = (a, b, d) => {   // nilai kosong selalu di akhir, apa pun arahnya
   const c = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'id', { numeric: true, sensitivity: 'base' });
   return d === 'desc' ? -c : c;
 };
-const sortBy = (arr, t, val) => { const { k, d } = SORT[t]; return k ? arr.map((x, i) => [x, i]).sort((A, B) => cmpV(val(A[0], k), val(B[0], k), d) || A[1] - B[1]).map(x => x[0]) : arr; };
+const sortBy = (arr, t, val) => { const { k, d } = SORT[t]; return k ? arr.map((x, i) => [x, i]).sort((A, B) => cmpV(val(A[0], k), val(B[0], k), d) || A[1] - B[1]).map(x => x[0]) : d === 'desc' ? arr.slice().reverse() : arr; };   // "Urutan input": naik = terlama dulu, turun = terbaru dulu
 // Alumni diurutkan per orang (nilai diambil dari pilihan formasi pertamanya); pilihan lain tetap di bawah namanya.
 function alumniGroups() {
   const order = [], by = {};
@@ -895,7 +896,7 @@ document.addEventListener('change', e => {
   const i = e.target.closest('input[data-c]'); if (!i) return;
   const r = rowOf(i), c = i.dataset.c, v = i.value.trim();
   if (c === 'nama') { if (!v) { i.value = r.nama; return; } const g = grp(r); g.forEach(x => x.nama = v); push(...g.filter(x => x !== r)); }
-  else if (!v) r[c] = '';
+  else if (!v) { r[c] = ''; HOLD[r.id] = c; }   // "Kosongkan kolom ini": kolom tetap kosong walau kolom lain hanya cocok dengan satu nilai
   else if (opts(r, c).includes(v)) r[c] = v;
   else if (opts({ nama: r.nama }, c).includes(v)) {   // nilai sah tapi tidak cocok dengan kolom lain: ganti, lalu pertahankan kolom lain yang masih cocok dan kosongkan sisanya
     const t = { nama: r.nama, [c]: v };
@@ -905,6 +906,7 @@ document.addEventListener('change', e => {
     $$('#tb tr[data-id="' + r.id + '"] input[data-c]').forEach(x => { if (x.dataset.c !== 'nama') x.value = r[x.dataset.c] || ''; });
   }
   else { r[c] = ''; i.value = ''; i.placeholder = 'pilih dari daftar yang muncul'; }
+  if (v && HOLD[r.id] === c) delete HOLD[r.id];
   if (c !== 'nama') fill(r);
   save(); push(r); syncAll(); i.value = r[c] || ''; if (c === 'nama') renderAll();
 });
