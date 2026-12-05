@@ -126,3 +126,29 @@ body.dd-open{overflow:hidden}
 .seg button{padding:4px 12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
 .seg button:first-of-type{border-radius:8px 0 0 8px}.seg button:last-of-type{border-radius:0 8px 8px 0;border-left:0}
 .seg button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+
+/* Peta sebaran: ringkasan angka, gradasi provinsi, area sentuh dot, peringkat provinsi */
+.pboxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0 8px}
+.pbox{border:1px solid var(--bd);border-radius:8px;padding:6px 10px;background:var(--bg);display:flex;flex-direction:column;line-height:1.2}
+.pbox b{font-size:1.25rem}.pbox span{font-size:.75rem;color:var(--mu)}.pbox.warn{border-color:var(--bad)}.pbox.warn b{color:var(--bad)}
+.peta .pv.on.l1{fill:color-mix(in srgb,var(--ac) 14%,var(--card))}.peta .pv.on.l2{fill:color-mix(in srgb,var(--ac) 28%,var(--card))}
+.peta .pv.on.l3{fill:color-mix(in srgb,var(--ac) 44%,var(--card))}.peta .pv.on.l4{fill:color-mix(in srgb,var(--ac) 62%,var(--card))}
+.peta .pv[data-prov]{cursor:pointer}
+.peta .pv-hl{fill:none;stroke:var(--ac);stroke-width:1.8;stroke-linejoin:round;pointer-events:none}
+.peta circle{pointer-events:none}.peta circle.dim{opacity:.2}
+.peta circle.pd-hit{fill:transparent;stroke:none;pointer-events:all;cursor:pointer}
+.prank{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px;margin:8px 0}
+.prank .rk{display:grid;grid-template-columns:minmax(0,1fr) 70px 24px;align-items:center;gap:8px;border:0;border-radius:6px;background:none;padding:3px 6px;color:var(--tx);font:inherit;font-size:.8rem;text-align:left;cursor:pointer}
+.prank .rk:hover{background:var(--bg)}.prank .rk.on{background:color-mix(in srgb,var(--ac) 14%,var(--card));outline:1px solid var(--ac)}
+.prank .rn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prank .rb{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}
+.prank .rb i{display:block;height:100%;background:var(--ac);border-radius:4px}.prank b{text-align:right}
+#count button.lk{border:0;background:none;padding:0;margin-left:4px;color:var(--ac);text-decoration:underline;cursor:pointer;font:inherit}
+
+/* Zoom & geser peta */
+.ptools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 0 6px}
+.pz,.pregs{display:inline-flex;flex-wrap:wrap;gap:4px}
+.pz button,.pregs .preg{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:6px;padding:3px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+.pz button:disabled{opacity:.4;cursor:default}.pregs .preg.on{background:var(--ac);border-color:var(--ac);color:var(--onac,#fff);font-weight:600}
+.phint{margin:0 0 0 auto}
+.peta svg{touch-action:pan-y pinch-zoom}.peta svg.zm{touch-action:none;cursor:grab}.peta svg.zm:active{cursor:grabbing}
+.peta path,.peta circle{vector-effect:non-scaling-stroke}

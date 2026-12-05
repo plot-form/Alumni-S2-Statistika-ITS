@@ -407,7 +407,7 @@ function renderRekap() {
 const ptip = document.createElement('div');
 ptip.id = 'ptip'; ptip.hidden = true; document.body.append(ptip);
 document.addEventListener('mousemove', e => {
-  const c = e.target.closest && e.target.closest('.peta circle[data-tip]');
+  const c = e.target.closest && e.target.closest('.peta [data-tip]');
   if (!c) { if (!ptip.hidden) ptip.hidden = true; return; }
   if (ptip.dataset.src !== c.dataset.tip) { ptip.innerHTML = c.dataset.tip; ptip.dataset.src = c.dataset.tip; }
   ptip.hidden = false;
@@ -422,6 +422,100 @@ document.addEventListener('scroll', () => { ptip.hidden = true; }, true);
 let PETADOC = true;
 try { PETADOC = localStorage.getItem('cpns-petadoc') !== '0'; } catch (e) {}
 /* ---------- peta sebaran: satu dot = satu formasi yang sudah terisi alumni, diletakkan di dalam provinsinya ---------- */
+let PETAHL = '';   // provinsi yang sedang disorot (klik baris peringkat / provinsi di peta)
+/* Zoom & geser peta: yang diubah hanya viewBox SVG (PV = {x,y,w,h}; null = peta penuh). Dot dikecilkan saat zoom-in
+   supaya dot yang bertumpuk terpisah. Pilihan wilayah (Sumatera, Jawa, ...) = zoom otomatis ke kotak batas provinsinya. */
+let PV = null, PREG = '';
+const PZMAX = 12;
+const REG = {
+  'Sumatera': ['Aceh', 'Sumatera Utara', 'Sumatera Barat', 'Riau', 'Kepulauan Riau', 'Jambi', 'Sumatera Selatan', 'Kepulauan Bangka Belitung', 'Bengkulu', 'Lampung'],
+  'Jawa': ['Banten', 'DKI Jakarta', 'Jawa Barat', 'Jawa Tengah', 'Daerah Istimewa Yogyakarta', 'Jawa Timur'],
+  'Bali & Nusa Tenggara': ['Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur'],
+  'Kalimantan': ['Kalimantan Barat', 'Kalimantan Tengah', 'Kalimantan Selatan', 'Kalimantan Timur', 'Kalimantan Utara'],
+  'Sulawesi': ['Sulawesi Utara', 'Gorontalo', 'Sulawesi Tengah', 'Sulawesi Barat', 'Sulawesi Selatan', 'Sulawesi Tenggara'],
+  'Maluku': ['Maluku', 'Maluku Utara'],
+  'Papua': ['Papua', 'Papua Barat', 'Papua Barat Daya', 'Papua Tengah', 'Papua Pegunungan', 'Papua Selatan']
+};
+const REGBOX = {};
+function regBox(n) {   // kotak batas wilayah, dihitung dari koordinat path provinsi
+  if (REGBOX[n]) return REGBOX[n];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  PETA.prov.filter(p => REG[n].includes(p.n)).forEach(p => {
+    const m = p.d.match(/-?\d+(?:\.\d+)?/g) || [];
+    for (let i = 0; i + 1 < m.length; i += 2) { const x = +m[i], y = +m[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  });
+  return REGBOX[n] = [x0, y0, x1, y1];
+}
+const pview = () => PV || { x: 0, y: 0, w: PETA.w, h: PETA.h };
+const pclamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pscale = () => Math.pow(PETA.w / pview().w, .75);   // dot mengecil lebih lambat dari zoom
+function petaApply(svg) {
+  if (!svg) return;
+  const v = pview();
+  svg.setAttribute('viewBox', `${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}`);
+  const sc = pscale();
+  svg.querySelectorAll('circle[data-r0]').forEach(c => c.setAttribute('r', (c.dataset.r0 / sc).toFixed(2)));
+  svg.classList.toggle('zm', !!PV);
+  const root = svg.closest('.peta'); if (!root) return;
+  root.querySelectorAll('.preg').forEach(b => { const on = b.dataset.v === PREG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const rs = root.querySelector('[data-v="reset"]'); if (rs) rs.disabled = !PV;
+}
+function petaSet(svg, x, y, w, reg) {
+  w = pclamp(w, PETA.w / PZMAX, PETA.w); const h = w * PETA.h / PETA.w;
+  x = pclamp(x, 0, PETA.w - w); y = pclamp(y, 0, PETA.h - h);
+  PV = w >= PETA.w - .5 ? null : { x, y, w, h }; PREG = PV ? (reg || '') : '';
+  petaApply(svg);
+}
+function petaZoomAt(svg, f, ux, uy) {   // zoom dengan titik (ux,uy) tetap di tempatnya
+  const v = pview(), w = pclamp(v.w / f, PETA.w / PZMAX, PETA.w), h = w * PETA.h / PETA.w;
+  petaSet(svg, ux - (ux - v.x) * w / v.w, uy - (uy - v.y) * h / v.h, w);
+}
+function petaRegion(svg, n) {
+  if (!n || !REG[n]) return petaSet(svg, 0, 0, PETA.w);
+  const [x0, y0, x1, y1] = regBox(n), asp = PETA.w / PETA.h;
+  const w = Math.max((x1 - x0) * 1.16, (y1 - y0) * 1.16 * asp, PETA.w / PZMAX), h = w / asp;
+  petaSet(svg, (x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, n);
+}
+function petaWire(svg) {   // seret = geser, Ctrl+scroll / cubit 2 jari = zoom
+  if (!svg) return;
+  const P = new Map(); let drag = null, pinch = null, moved = false;
+  const rc = () => svg.getBoundingClientRect();
+  const toU = (cx, cy) => { const r = rc(), v = pview(); return [v.x + (cx - r.left) / r.width * v.w, v.y + (cy - r.top) / r.height * v.h]; };
+  const startDrag = (x, y) => { drag = { x, y, v: { ...pview() }, on: false }; };
+  svg.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (P.size === 1) { moved = false; startDrag(e.clientX, e.clientY); }
+    else if (P.size === 2 && PV) { const [a, b] = [...P.values()]; drag = null; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), w: pview().w, u: toU((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; }
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!P.has(e.pointerId)) return;
+    P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && P.size === 2) {
+      const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (!d || !pinch.d) return;
+      const w = pclamp(pinch.w * pinch.d / d, PETA.w / PZMAX, PETA.w), h = w * PETA.h / PETA.w, r = rc();
+      moved = true; ptip.hidden = true;
+      return petaSet(svg, pinch.u[0] - ((a[0] + b[0]) / 2 - r.left) / r.width * w, pinch.u[1] - ((a[1] + b[1]) / 2 - r.top) / r.height * h, w);
+    }
+    if (!drag || P.size !== 1 || !PV) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on && Math.hypot(dx, dy) < 5) return;
+    if (!drag.on) { drag.on = true; try { svg.setPointerCapture(e.pointerId); } catch (x) {} }
+    moved = true; ptip.hidden = true;
+    const r = rc(); petaSet(svg, drag.v.x - dx / r.width * drag.v.w, drag.v.y - dy / r.height * drag.v.h, drag.v.w, PREG);
+  });
+  const up = e => {
+    P.delete(e.pointerId);
+    if (P.size < 2) pinch = null;
+    if (P.size === 0) drag = null; else if (P.size === 1) { const q = [...P.values()][0]; startDrag(q[0], q[1]); }
+  };
+  svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // seret bukan klik
+  svg.addEventListener('wheel', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;   // scroll biasa tetap menggulir halaman
+    e.preventDefault(); const [ux, uy] = toU(e.clientX, e.clientY); petaZoomAt(svg, Math.exp(-pclamp(e.deltaY, -120, 120) * .0025), ux, uy);
+  }, { passive: false });
+}
 function renderPeta() {
   const el = $('#peta'); if (!el) return;
   const ents = rekapEntries().slice().sort((a, b) => a[0] < b[0] ? -1 : 1);   // urutan tetap supaya dot tidak berpindah-pindah
@@ -433,33 +527,51 @@ function renderPeta() {
     if (p) (by.get(p) || by.set(p, []).get(p)).push(it); else pusat.push(it);
   });
   if (!ents.length) { el.innerHTML = ''; return; }
+  if (PETAHL && !by.has(PETAHL)) PETAHL = '';
+  const coarse = matchMedia('(pointer: coarse)').matches, sc = pscale(), vw = pview();
   const dot = (p, it, i) => {
     const n = p.p.length, r = Math.max(2.6, Math.min(5, p.r * 1.35));
     let x, y;
     if (i < n) { x = p.p[i][0]; y = p.p[i][1]; }
     else { const k = i - n + 1, a = k * 2.39996, d = r * 1.9 * Math.sqrt(k); x = p.c[0] + Math.cos(a) * d; y = p.c[1] + Math.sin(a) * d; }   // titik habis → gugus melingkar di tengah provinsi
-    const tip = `<b>${esc(it.f.jabatan)}</b> - ${esc(it.f.inst.singkatan)} No. ${it.f.id}<br>${[...new Set(it.rs.map(r => esc(r.nama)))].join(', ')}<br><span class="${it.bad ? 'bad' : 'ok'}">${it.bad ? ICON.warn + ' Melebihi kuota' : ICON.done + ' Dalam kuota'}</span>${it.pst ? '<br><span class="muted">Unit pusat - lokasi diasumsikan di Jakarta</span>' : ''}`;
-    return `<circle cx="${x}" cy="${y}" r="${r}" class="${it.bad ? 'pd-bad' : it.pst ? 'pd-pusat' : 'pd-ok'}" data-tip="${esc(tip)}"></circle>`;
+    const tip = `<b>${esc(it.f.jabatan)}</b> - ${esc(it.f.inst.singkatan)} No. ${it.f.id}<br>${[...new Set(it.rs.map(r => esc(r.nama)))].join(', ')}<br><span class="${it.bad ? 'bad' : 'ok'}">${it.bad ? ICON.warn + ' Melebihi kuota' : ICON.done + ' Dalam kuota'}</span>${it.pst ? '<br><span class="muted">Unit pusat - lokasi diasumsikan di Jakarta</span>' : ''}<br><span class="muted">${coarse ? 'Ketuk lagi' : 'Klik'} untuk membuka formasi ini</span>`;
+    const dim = PETAHL && p.n !== PETAHL ? ' dim' : '';
+    return {
+      v: `<circle cx="${x}" cy="${y}" r="${(r / sc).toFixed(2)}" data-r0="${r}" class="${it.bad ? 'pd-bad' : it.pst ? 'pd-pusat' : 'pd-ok'}${dim}"></circle>`,
+      h: `<circle cx="${x}" cy="${y}" r="${((r + 2.5) / sc).toFixed(2)}" data-r0="${r + 2.5}" class="pd-hit" data-key="${esc(it.f.key)}" data-tip="${esc(tip)}"></circle>`   // area sentuh lebih lebar dari dot-nya
+    };
   };
+  const mx = Math.max(...[...by.values()].map(L => L.length), 1);
   const paths = PETA.prov.map(p => {
-    const L = by.get(p.n) || [], nal = new Set(L.flatMap(it => it.rs.map(pn))).size;
-    return `<path d="${p.d}" class="${L.length ? 'pv on' : 'pv'}"><title>${esc(p.n)}${L.length ? ` - ${L.length} formasi terisi, ${nal} alumni` : ''}</title></path>`;
+    const L = by.get(p.n) || [], nal = new Set(L.flatMap(it => it.rs.map(pn))).size, nb = L.filter(it => it.bad).length;
+    const lv = L.length ? (mx <= 1 ? 1 : Math.ceil(4 * L.length / mx)) : 0;   // gradasi 1-4: makin pekat makin banyak formasi
+    const tip = L.length ? `<b>${esc(p.n)}</b><br>${L.length} formasi terisi · ${nal} alumni${nb ? `<br><span class="bad">${ICON.warn} ${nb} formasi melebihi kuota</span>` : ''}` : `<b>${esc(p.n)}</b><br><span class="muted">Belum ada formasi terisi</span>`;
+    return `<path d="${p.d}" class="pv${lv ? ' on l' + lv : ''}"${L.length ? ` data-prov="${esc(p.n)}"` : ''} data-tip="${esc(tip)}"></path>`;
   }).join('');
-  const dots = PETA.prov.map(p => (by.get(p.n) || []).map((it, i) => dot(p, it, i)).join('')).join('');
+  const hl = PETAHL ? PETA.prov.filter(p => p.n === PETAHL).map(p => `<path d="${p.d}" class="pv-hl"></path>`).join('') : '';
+  const dd = PETA.prov.map(p => (by.get(p.n) || []).map((it, i) => dot(p, it, i)));
+  const dots = dd.map(a => a.map(o => o.v).join('')).join(''), hits = dd.map(a => a.map(o => o.h).join('')).join('');
   const rank = [...by].map(([n, L]) => [n, L.length]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const nalPusat = new Set(pusat.flatMap(it => it.rs.map(pn))).size;
-const nPst = [...by.values()].reduce((s, L) => s + L.filter(it => it.pst).length, 0);
+  const nPst = [...by.values()].reduce((s, L) => s + L.filter(it => it.pst).length, 0);
+  const nBad = ents.filter((e, k) => { const f = BY[e[0]]; return Object.keys(JALUR).some(j => dn(e[1].filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0)); }).length;
+  const nAl = new Set(ents.flatMap(e => e[1].map(pn))).size;
+  const box = (n, t, c) => `<div class="pbox${c ? ' ' + c : ''}"><b>${nf(n)}</b><span>${t}</span></div>`;
   el.innerHTML = `<div class="card peta"><div class="peta-h"><h3>Peta sebaran formasi terisi</h3><div class="seg" role="group" aria-label="Tambah peta ke dokumen Excel"><span>Tambah ke dokumen:</span><button type="button" data-act="petadoc" data-v="1" aria-pressed="${PETADOC}"${PETADOC ? ' class="on"' : ''}>Ya</button><button type="button" data-act="petadoc" data-v="0" aria-pressed="${!PETADOC}"${PETADOC ? '' : ' class="on"'}>Tidak</button></div></div>
-    <svg viewBox="0 0 ${PETA.w} ${PETA.h}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${dots}</svg>
-    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta) · satu dot = satu formasi yang terisi (arahkan kursor ke dot untuk melihat detail)</p>
-    <p class="muted"><b>${nf(ents.length - pusat.length)} formasi</b> di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}: ${rank.map(([n, c]) => `${esc(n)} (${c})`).join(' · ') || '-'}</p>
+    <div class="pboxes">${box(rank.length, 'provinsi terjangkau')}${box(ents.length, 'formasi terisi')}${box(nAl, 'alumni')}${box(nBad, 'melebihi kuota', nBad ? 'warn' : '')}</div>
+    <div class="ptools"><div class="pz" role="group" aria-label="Zoom peta"><button type="button" data-act="pz" data-v="in" title="Perbesar" aria-label="Perbesar">+</button><button type="button" data-act="pz" data-v="out" title="Perkecil" aria-label="Perkecil">−</button><button type="button" data-act="pz" data-v="reset"${PV ? '' : ' disabled'}>Reset</button></div><div class="pregs" role="group" aria-label="Zoom ke wilayah">${['', ...Object.keys(REG)].map(n => `<button type="button" class="preg${n === PREG ? ' on' : ''}" data-act="preg" data-v="${esc(n)}" aria-pressed="${n === PREG}">${n || 'Semua'}</button>`).join('')}</div><span class="muted phint">${coarse ? 'Cubit/seret saat diperbesar' : 'Ctrl + scroll untuk zoom, seret untuk menggeser'}</span></div>
+    <svg${PV ? ' class="zm"' : ''} viewBox="${vw.x.toFixed(1)} ${vw.y.toFixed(1)} ${vw.w.toFixed(1)} ${vw.h.toFixed(1)}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${hl}${dots}${hits}</svg>
+    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta) · satu dot = satu formasi terisi · warna provinsi makin pekat = formasi terisi makin banyak · ${coarse ? 'ketuk dot dua kali' : 'klik dot'} untuk membuka formasinya</p>
+    <div class="prank" role="list" aria-label="Peringkat provinsi menurut jumlah formasi terisi">${rank.map(([n, c]) => `<button type="button" role="listitem" class="rk${n === PETAHL ? ' on' : ''}" data-act="pethl" data-v="${esc(n)}" aria-pressed="${n === PETAHL}"><span class="rn">${esc(n)}</span><span class="rb"><i style="width:${(c / mx * 100).toFixed(0)}%"></i></span><b>${c}</b></button>`).join('')}</div>
+    <p class="muted">${nf(ents.length - pusat.length)} formasi di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}. Klik provinsi di peta atau di daftar untuk menyorotnya.</p>
     ${pusat.length ? `<p class="muted">${nf(pusat.length)} formasi (${nalPusat} alumni) tidak tampil di peta karena lokasinya belum tercantum di data.</p>` : ''}</div>`;
+  petaWire(el.querySelector('svg'));
 }
 
 /* ---------- jelajah formasi ---------- */
 function filtered() {
   const t = norm(F.q).split(' ').filter(Boolean);
-  return ALL.filter(f => (!F.inst || f.inst.id === F.inst) && (!F.jenis || f.jenis === F.jenis) && (!F.jalur || f.kuota[F.jalur] > 0) &&
+  return ALL.filter(f => (!F.only || f.key === F.only) && (!F.inst || f.inst.id === F.inst) && (!F.jenis || f.jenis === F.jenis) && (!F.jalur || f.kuota[F.jalur] > 0) &&
     (!F.jenjang || [...f.qs].some(p => /^[ \-\/]/.test(p.toUpperCase().slice(F.jenjang.length)) && p.toUpperCase().startsWith(F.jenjang))) && t.every(w => f.hay.includes(w)));
 }
 const OPEN = new Set();   // kartu yang kualifikasinya sedang dibuka; dipertahankan saat daftar dirender ulang (sinkron 15 dtk)
@@ -476,14 +588,20 @@ function card(f) {
 }
 function renderList() {
   const r = filtered();
-  $('#count').textContent = `${nf(r.length)} formasi · ${nf(r.reduce((s, f) => s + f.total, 0))} kuota`;
+  $('#count').innerHTML = `${nf(r.length)} formasi · ${nf(r.reduce((s, f) => s + f.total, 0))} kuota` + (F.only ? ` · dipilih dari peta <button type="button" class="lk" data-act="clearonly">Tampilkan semua formasi instansi ini</button>` : '');
   const html = r.slice(0, F.limit).map(card).join('') || '<p class="empty">Tidak ada formasi yang cocok.</p>';
   if (html !== renderList.last) { $('#list').innerHTML = html; renderList.last = html; }   // lewati bila tidak berubah agar scroll/state tidak terganggu
   $('#more').hidden = r.length <= F.limit;
 }
 function renderAll() { stats(); renderTable(); renderRekap(); renderList(); }
 // Klik logo instansi -> buka tab Jelajah Formasi dengan filter instansi terpilih (URL: #Jelajah-Formasi/BGN).
-function gotoInstansi(id) { navigate('formasi', id); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function gotoFormasi(key) {   // dari klik dot peta: buka Jelajah Formasi hanya untuk formasi itu
+  const f = BY[key]; if (!f) return;
+  F = { q: '', inst: f.inst.id, jenis: '', jenjang: '', jalur: '', limit: 50, only: key };
+  $('#fq').value = ''; ['#fjenis', '#fjenjang', '#fjalur'].forEach(i => $(i).value = ''); $('#finst').value = f.inst.id;
+  renderList(); navigate('formasi', f.inst.id); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function gotoInstansi(id) { if (F.only) { F.only = ''; renderList(); } navigate('formasi', id); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function tab(n) { navigate(n); }
 
 /* ---------- navigasi halaman lewat URL (hash) ----------
@@ -582,9 +700,12 @@ async function petaImage() {
   a.forEach((e, k) => {
     const cs = getComputedStyle(e);
     b[k].setAttribute('style', `fill:${cs.fill};stroke:${cs.stroke};stroke-width:${cs.strokeWidth};stroke-opacity:${cs.strokeOpacity};stroke-linejoin:round`);
-    b[k].removeAttribute('class'); b[k].removeAttribute('data-tip');
+    if (b[k].dataset.r0) b[k].setAttribute('r', b[k].dataset.r0);   // ukuran dot asli, bukan ukuran zoom
+    b[k].removeAttribute('class'); b[k].removeAttribute('data-tip'); b[k].removeAttribute('data-r0');
   });
   c.querySelectorAll('title').forEach(t => t.remove());
+  c.querySelectorAll('.pd-hit,.pv-hl').forEach(t => t.remove());
+  c.setAttribute('viewBox', `0 0 ${PETA.w} ${PETA.h}`);   // PNG / Excel selalu memuat peta penuh, apa pun zoom di layar
   const W = 1600, Hm = Math.round(W * PETA.h / PETA.w), H = Hm + 80;
   c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', W); c.setAttribute('height', Hm);
   const img = new Image();
@@ -732,6 +853,13 @@ async function pull(first) {
 
 /* ---------- event ---------- */
 document.addEventListener('click', async e => {
+  const hit = e.target.closest('.peta .pd-hit');
+  if (!hit) ptip.dataset.armed = '';
+  else {   // HP: ketukan pertama menampilkan tooltip, ketukan kedua membuka formasi
+    if (matchMedia('(pointer: coarse)').matches && ptip.dataset.armed !== hit.dataset.key) { ptip.dataset.armed = hit.dataset.key; return; }
+    ptip.dataset.armed = ''; ptip.hidden = true; return gotoFormasi(hit.dataset.key);
+  }
+  const pv = e.target.closest('.peta path[data-prov]'); if (pv) { PETAHL = PETAHL === pv.dataset.prov ? '' : pv.dataset.prov; return renderPeta(); }
   const lg = e.target.closest('#logos [data-inst]'); if (lg) return gotoInstansi(lg.dataset.inst);
   const go = e.target.closest('[data-go]'); if (go) return gotoRow(go.dataset.go);
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
@@ -750,6 +878,10 @@ document.addEventListener('click', async e => {
   else if (a === 'csv') csv();
   else if (a === 'xlsx') excel();
   else if (a === 'petapng') petaPng();
+  else if (a === 'pz') { const sv = $('#peta svg'), v = pview(); if (t.dataset.v === 'reset') petaRegion(sv, ''); else petaZoomAt(sv, t.dataset.v === 'in' ? 1.6 : 1 / 1.6, v.x + v.w / 2, v.y + v.h / 2); }
+  else if (a === 'preg') petaRegion($('#peta svg'), t.dataset.v);
+  else if (a === 'pethl') { PETAHL = PETAHL === t.dataset.v ? '' : t.dataset.v; renderPeta(); }
+  else if (a === 'clearonly') { F.only = ''; F.limit = 50; renderList(); }
   else if (a === 'petadoc') { PETADOC = t.dataset.v === '1'; try { localStorage.setItem('cpns-petadoc', PETADOC ? '1' : '0'); } catch (x) {} renderPeta(); }
 });
 document.addEventListener('dblclick', e => {   // klik ganda pada baris terkunci = buka kunci
@@ -788,7 +920,7 @@ $('#addf').addEventListener('submit', async e => {
 $('#more').onclick = () => { F.limit += 50; renderList(); };
 [['#fq', 'q'], ['#finst', 'inst'], ['#fjenis', 'jenis'], ['#fjenjang', 'jenjang'], ['#fjalur', 'jalur']].forEach(([s, k]) =>
   $(s).addEventListener(k === 'q' ? 'input' : 'change', e => {
-    F[k] = e.target.value; F.limit = 50; renderList();
+    F[k] = e.target.value; F.limit = 50; F.only = ''; renderList();
     if (k === 'inst') { const h = hashFor('formasi', F.inst); if (location.hash !== h) history.pushState(null, '', location.pathname + location.search + h); }   // URL ikut filter instansi
   }));
 load();
