@@ -121,3 +121,8 @@ body.dd-open{overflow:hidden}
 #tb .act button{display:inline-flex;align-items:center;justify-content:center;line-height:1}.ic{display:inline-block;flex:none;width:1.1em;height:1.1em;vertical-align:-.2em}
 #tb .act button .ic{display:block;width:16px;height:16px;vertical-align:0}
 #ptip{position:fixed;z-index:60;max-width:min(320px,90vw);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:.8rem;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:none}#ptip[hidden]{display:none}
+.peta-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}.peta-h h3{margin:0}
+.seg{display:inline-flex;align-items:center;gap:0;font-size:.8rem;color:var(--mu)}.seg span{margin-right:8px}
+.seg button{padding:4px 12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+.seg button:first-of-type{border-radius:8px 0 0 8px}.seg button:last-of-type{border-radius:0 8px 8px 0;border-left:0}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}

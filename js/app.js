@@ -418,6 +418,9 @@ document.addEventListener('mousemove', e => {
   ptip.style.left = Math.max(8, l) + 'px'; ptip.style.top = Math.max(8, t) + 'px';
 });
 document.addEventListener('scroll', () => { ptip.hidden = true; }, true);
+/* Pilihan "Tambah ke dokumen" (peta ikut masuk ke file Excel atau tidak), diingat di browser. Bawaan: ya. */
+let PETADOC = true;
+try { PETADOC = localStorage.getItem('cpns-petadoc') !== '0'; } catch (e) {}
 /* ---------- peta sebaran: satu dot = satu formasi yang sudah terisi alumni, diletakkan di dalam provinsinya ---------- */
 function renderPeta() {
   const el = $('#peta'); if (!el) return;
@@ -446,7 +449,7 @@ function renderPeta() {
   const rank = [...by].map(([n, L]) => [n, L.length]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const nalPusat = new Set(pusat.flatMap(it => it.rs.map(pn))).size;
 const nPst = [...by.values()].reduce((s, L) => s + L.filter(it => it.pst).length, 0);
-  el.innerHTML = `<div class="card peta"><h3>Peta sebaran formasi terisi</h3>
+  el.innerHTML = `<div class="card peta"><div class="peta-h"><h3>Peta sebaran formasi terisi</h3><div class="seg" role="group" aria-label="Tambah peta ke dokumen Excel"><span>Tambah ke dokumen:</span><button type="button" data-act="petadoc" data-v="1" aria-pressed="${PETADOC}"${PETADOC ? ' class="on"' : ''}>Ya</button><button type="button" data-act="petadoc" data-v="0" aria-pressed="${!PETADOC}"${PETADOC ? '' : ' class="on"'}>Tidak</button></div></div>
     <svg viewBox="0 0 ${PETA.w} ${PETA.h}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${dots}</svg>
     <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta) · satu dot = satu formasi yang terisi (arahkan kursor ke dot untuk melihat detail)</p>
     <p class="muted"><b>${nf(ents.length - pusat.length)} formasi</b> di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}: ${rank.map(([n, c]) => `${esc(n)} (${c})`).join(' · ') || '-'}</p>
@@ -558,40 +561,99 @@ function download(name, text, type) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
 }
-function csv() {
-  const L = [['Nama', 'Pilihan ke-', 'Instansi', 'Jabatan', 'Kualifikasi', 'Penempatan', 'Jalur', 'Kuota jalur', 'Alumni di formasi ini', 'No. formasi']];
-  alumniRows().forEach(r => {
-    const f = BY[r.key];
-    L.push([r.nama, grp(r).indexOf(r) + 1, r.inst, r.jabatan, r.kual, r.place, r.jalur, f ? f.kuota[JREV[r.jalur]] || 0 : '', f ? cnt(r.key, r.jalur) : '', f ? f.id : '']);
-  });
-  download('rekap-plot-alumni.csv', L.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
-}
-
-/* Excel (.xlsx) dibuat di browser dengan SheetJS, dimuat dari cdnjs saat tombol diklik */
-function loadXLSX() {
-  return window.XLSX ? Promise.resolve() : new Promise((ok, no) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-    s.onload = ok; s.onerror = no; document.head.append(s);
-  });
-}
-async function excel() {
-  try { await loadXLSX(); } catch (e) { return ask({ title: 'Excel gagal dibuat', msg: 'Library Excel gagal dimuat (perlu internet). Gunakan Download CSV.', ok: 'Mengerti', cancel: null }); }
+// Isi tabel Alumni: dipakai bersama oleh CSV dan sheet "Alumni" di Excel supaya keduanya selalu sama.
+function alumniTable() {
   const A = [['No', 'Nama', 'Pilihan ke-', 'Instansi', 'Jabatan', 'Kualifikasi', 'Penempatan', 'Jalur', 'Kuota jalur', 'Alumni di formasi ini', 'No. formasi', 'Halaman PDF', 'Status']];
   alumniRows().forEach((r, i) => {
     const f = BY[r.key], k = f ? f.kuota[JREV[r.jalur]] || 0 : '', c = f ? cnt(r.key, r.jalur) : '';
     A.push([i + 1, r.nama, grp(r).indexOf(r) + 1, r.inst, r.jabatan, r.kual, r.place, r.jalur, k, c, f ? f.id : '', f ? (f.hal || '') : '', !f ? 'Belum lengkap' : c > k ? 'Melebihi kuota' : 'Dalam kuota']);
   });
+  return A;
+}
+function csv() {
+  // BOM di depan supaya Excel membaca huruf non-ASCII dengan benar
+  download('rekap-plot-alumni.csv', '\ufeff' + alumniTable().map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+/* Gambar peta sebaran -> PNG. Gaya (warna dot / provinsi) disalin dari tampilan layar ke SVG, lalu digambar ke canvas. */
+async function petaImage() {
+  const svg = $('#peta svg'); if (!svg) return null;
+  const c = svg.cloneNode(true), a = [...svg.querySelectorAll('path,circle')], b = [...c.querySelectorAll('path,circle')];
+  a.forEach((e, k) => {
+    const cs = getComputedStyle(e);
+    b[k].setAttribute('style', `fill:${cs.fill};stroke:${cs.stroke};stroke-width:${cs.strokeWidth};stroke-opacity:${cs.strokeOpacity};stroke-linejoin:round`);
+    b[k].removeAttribute('class'); b[k].removeAttribute('data-tip');
+  });
+  c.querySelectorAll('title').forEach(t => t.remove());
+  const W = 1600, Hm = Math.round(W * PETA.h / PETA.w), H = Hm + 80;
+  c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', W); c.setAttribute('height', Hm);
+  const img = new Image();
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c)); });
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), rs = getComputedStyle(document.documentElement), v = (n, d) => rs.getPropertyValue(n).trim() || d;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, Hm);
+  g.font = '28px sans-serif'; g.textBaseline = 'middle';
+  let x = 30; const y = Hm + 40;
+  [[v('--ok', '#16a34a'), 'dalam kuota'], [v('--bad', '#dc2626'), 'melebihi kuota'], [v('--mu', '#6b7280'), 'unit pusat (ditempatkan di Jakarta)']].forEach(([col, t]) => {
+    g.fillStyle = col; g.beginPath(); g.arc(x + 10, y, 10, 0, 7); g.fill();
+    g.fillStyle = '#333'; g.fillText(t, x + 30, y); x += 30 + g.measureText(t).width + 40;
+  });
+  g.fillStyle = '#666'; g.fillText('satu dot = satu formasi yang terisi', x, y);
+  return { dataUrl: cv.toDataURL('image/png'), w: W, h: H };
+}
+async function petaPng() {
+  let r = null; try { r = await petaImage(); } catch (e) {}
+  if (!r) return ask({ title: 'Peta belum ada', msg: 'Belum ada formasi yang terisi alumni, jadi peta sebaran belum bisa dibuat.', ok: 'Mengerti', cancel: null });
+  const a = document.createElement('a'); a.href = r.dataUrl; a.download = 'peta-sebaran.png'; a.click();
+}
+
+/* Excel (.xlsx) dibuat di browser dengan ExcelJS (bisa memuat gambar), dimuat dari CDN saat tombol diklik */
+function loadScript(src) {
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+}
+async function loadExcelJS() {
+  if (window.ExcelJS) return;
+  try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'); }
+  catch (e) { await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'); }
+}
+function addSheet(wb, name, rows, widths) {
+  const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
+  rows.forEach(r => ws.addRow(r));
+  widths.forEach((w, k) => { ws.getColumn(k + 1).width = w; });
+  const h = ws.getRow(1); h.font = { bold: true };
+  h.eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E7EB' } }; });
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: widths.length } };
+  return ws;
+}
+async function excel() {
+  try { await loadExcelJS(); } catch (e) { return ask({ title: 'Excel gagal dibuat', msg: 'Library Excel gagal dimuat (perlu internet). Gunakan Download CSV.', ok: 'Mengerti', cancel: null }); }
+  const A = alumniTable();
   const B = [['Instansi', 'No. formasi', 'Jabatan', 'Penempatan', 'Kuota', 'Alumni terplot', 'Status']];
+  const prov = new Map();
   rekapEntries().forEach(([k, rs]) => {
     const f = BY[k], bad = Object.keys(JALUR).some(j => dn(rs.filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0));
     B.push([f.inst.singkatan, f.id, f.jabatan, f.place, Object.entries(f.kuota).map(([j, n]) => `${JALUR[j]}: ${n}`).join('; '), rs.map(r => `${r.nama} (${r.jalur})`).join('; '), bad ? 'Melebihi kuota' : 'Dalam kuota']);
+    const p = WILAYAH(f); if (p) { const o = prov.get(p) || { n: 0, a: new Set() }; o.n++; rs.forEach(r => o.a.add(pn(r))); prov.set(p, o); }
   });
-  const wb = XLSX.utils.book_new();
-  [['Alumni', A, [5, 24, 10, 16, 36, 34, 44, 16, 10, 12, 12, 10, 16]], ['Rekap Formasi', B, [16, 12, 36, 44, 28, 40, 16]]].forEach(([n, d, w]) => {
-    const ws = XLSX.utils.aoa_to_sheet(d); ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, n);
-  });
-  XLSX.writeFile(wb, 'rekap-plot-alumni.xlsx');
+  const wb = new ExcelJS.Workbook();
+  addSheet(wb, 'Alumni', A, [5, 24, 10, 16, 36, 34, 44, 16, 10, 12, 12, 10, 16]);
+  addSheet(wb, 'Rekap Formasi', B, [16, 12, 36, 44, 28, 40, 16]);
+  let img = null; if (PETADOC) try { img = await petaImage(); } catch (e) {}
+  if (img) {
+    const ws = wb.addWorksheet('Peta Sebaran'), iw = 900, ih = Math.round(iw * img.h / img.w);
+    ws.getCell('A1').value = 'Peta sebaran formasi terisi (hijau = dalam kuota, merah = melebihi kuota, abu-abu = unit pusat di Jakarta; satu dot = satu formasi)';
+    ws.getCell('A1').font = { bold: true };
+    ws.addImage(wb.addImage({ base64: img.dataUrl, extension: 'png' }), { tl: { col: 0, row: 2 }, ext: { width: iw, height: ih } });
+    const r0 = Math.ceil(ih / 20) + 5;
+    ws.getRow(r0).values = ['Provinsi', 'Formasi terisi', 'Alumni'];
+    ws.getRow(r0).font = { bold: true };
+    [...prov].sort((x, y) => y[1].n - x[1].n || (x[0] < y[0] ? -1 : 1)).forEach(([n, o], k) => { ws.getRow(r0 + 1 + k).values = [n, o.n, o.a.size]; });
+    ws.getColumn(1).width = 28; ws.getColumn(2).width = 16; ws.getColumn(3).width = 10;
+  }
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = 'rekap-plot-alumni.xlsx'; a.click();
 }
 
 /* ---------- kotak dialog sendiri (pengganti confirm / alert / prompt bawaan browser) ----------
@@ -687,6 +749,8 @@ document.addEventListener('click', async e => {
   }
   else if (a === 'csv') csv();
   else if (a === 'xlsx') excel();
+  else if (a === 'petapng') petaPng();
+  else if (a === 'petadoc') { PETADOC = t.dataset.v === '1'; try { localStorage.setItem('cpns-petadoc', PETADOC ? '1' : '0'); } catch (x) {} renderPeta(); }
 });
 document.addEventListener('dblclick', e => {   // klik ganda pada baris terkunci = buka kunci
   const tr = e.target.closest && e.target.closest('#tb tr.lk'); if (!tr || e.target.closest('button')) return;
