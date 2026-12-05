@@ -149,11 +149,11 @@ const BADIDS = new Set();   // id baris yang konflik (diberi warna merah); diisi
 const OPENED = new Set();
 const isLocked = r => !!r.key && !OPENED.has(r.id);
 // Tombol ✓ selalu tampil; baru bisa diklik setelah semua kolom terisi (formasi final terpilih).
-const doneBtn = r => `<button data-act="done" class="ok"${r.key ? '' : ' disabled'} title="${r.key ? 'Selesai, kunci baris ini lagi' : 'Lengkapi semua kolom dulu'}" aria-label="Selesai">${ICON.done}</button>`;
+const doneBtn = r => `<button data-act="done" class="ok"${r.key ? '' : ' disabled'} title="${r.key ? 'Selesai' : 'Lengkapi semua kolom dulu'}" aria-label="Selesai">${ICON.done}</button>`;
 const rowHtml = (r, i = 0, n = 1) => { const lk = isLocked(r); const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf', lk && 'lk'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
   (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}"${lk ? ' readonly' : ''}>${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + `</td>` +
   COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() || lk ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
-  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Buka kunci untuk mengedit baris ini" aria-label="Edit">'+ICON.edit+'</button>' : doneBtn(r)} <button data-act="add" title="Tambah pilihan formasi lain untuk alumni ini" aria-label="Tambah">${ICON.add}</button> <button data-act="del" class="danger" title="Hapus" aria-label="Hapus">${ICON.del}</button></td></tr>`; };
+  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Edit baris ini" aria-label="Edit">'+ICON.edit+'</button>' : doneBtn(r)} <button data-act="add" title="Tambahkan formasi lain" aria-label="Tambah">${ICON.add}</button> <button data-act="del" class="danger" title="Hapus" aria-label="Hapus">${ICON.del}</button></td></tr>`; };
 function renderTable() {
   $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
 }
@@ -201,7 +201,7 @@ function syncAll() {
     const r = S.rows.find(x => x.id === tr.dataset.id); if (!r) return;
     tr.querySelectorAll('input[data-c]').forEach(i => { if (i !== document.activeElement) i.value = r[i.dataset.c] || ''; i.title = i.value; });
     tr.querySelector('.st').innerHTML = status(r);
-    const db = tr.querySelector('button[data-act="done"]'); if (db) { db.disabled = !r.key; db.title = r.key ? 'Selesai, kunci baris ini lagi' : 'Lengkapi semua kolom dulu'; }
+    const db = tr.querySelector('button[data-act="done"]'); if (db) { db.disabled = !r.key; db.title = r.key ? 'Selesai' : 'Lengkapi semua kolom dulu'; }
   });
   stats(); renderRekap(); renderList();
   $$('#tb tr[data-id]').forEach(tr => tr.classList.toggle('conf', BADIDS.has(tr.dataset.id)));
