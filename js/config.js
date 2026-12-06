@@ -5,5 +5,5 @@ const INSTANSI_FILES = ['kemdiktisaintek', 'kemenag', 'polri', 'bps', 'bin', 'bp
 // Isi dengan URL Web App Apps Script (berakhiran /exec) agar data alumni tersimpan di Google Sheet dan bisa diisi banyak orang.
 // Kosongkan untuk mode lokal (data hanya di browser masing-masing).
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbykvGQ4TF39yMyOdHboH46c_7mHsDx2XCgoZzUILLMqkuauR9KUKol4ufaSwNKWYzAm/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyWYedPKZDemJ8uHA6RMKG1NUAuV5CK-nar-L-1SjsFgF9p6Y5TResGoE3LW_s-6D8/exec';
 
