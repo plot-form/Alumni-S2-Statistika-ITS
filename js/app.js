@@ -10,6 +10,7 @@ const ICON = {
   save: IC('<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>'),
   cloud: IC('<path d="M18 10h-1.3A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10Z"/>'),
   lock: IC('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+  more: IC('<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>'),
   clock: IC('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')
 };
 /* Plot Alumni CPNS - logika utama. Data instansi didaftarkan lewat CPNS.register() dari js/instansi/*.js */
@@ -154,7 +155,7 @@ const doneBtn = r => `<button data-act="done" class="ok"${r.key ? '' : ' disable
 const rowHtml = (r, i = 0, n = 1) => { const lk = isLocked(r); const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf', FLAG[r.id] && 'flagged', lk && 'lk'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
   (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}"${lk ? ' readonly' : ''}>${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + flagHtml(r) + `</td>` +
   COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() || lk ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
-  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Edit baris ini" aria-label="Edit">'+ICON.edit+'</button>' : doneBtn(r)} ${i === n - 1 ? `<button data-act="add" title="Tambahkan formasi lain" aria-label="Tambah">${ICON.add}</button>` : '<button class="slot" tabindex="-1" aria-hidden="true" disabled></button>'} <button data-act="del" class="danger" title="Hapus" aria-label="Hapus">${ICON.del}</button></td></tr>`; };
+  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Edit baris ini" aria-label="Edit">'+ICON.edit+'</button>' : doneBtn(r)} <button data-act="menu" aria-haspopup="menu" aria-expanded="false" title="Opsi lainnya" aria-label="Opsi">${ICON.more}</button></td></tr>`; };
 function renderTable() {
   $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
 }
@@ -934,7 +935,30 @@ async function pull(first) {
 }
 
 /* ---------- event ---------- */
+/* ---------- menu opsi baris (titik tiga): Tambah formasi lain / Hapus ---------- */
+const RM = { id: null, btn: null };
+const rm = document.createElement('div');
+rm.id = 'rowmenu'; rm.hidden = true; rm.setAttribute('role', 'menu');
+document.body.append(rm);
+function closeRowMenu() { rm.hidden = true; if (RM.btn) RM.btn.setAttribute('aria-expanded', 'false'); RM.id = null; RM.btn = null; }
+function openRowMenu(btn) {
+  const r = rowOf(btn); if (!r) return;
+  if (RM.btn === btn && !rm.hidden) return closeRowMenu();
+  const multi = grp(r).length > 1;
+  rm.innerHTML = `<button type="button" role="menuitem" data-act="madd">${ICON.add} Tambah formasi lain</button><button type="button" role="menuitem" data-act="mdel" class="danger">${ICON.del} ${multi ? 'Hapus pilihan ini' : 'Hapus alumni'}</button>`;
+  RM.id = r.id; RM.btn = btn; btn.setAttribute('aria-expanded', 'true');
+  rm.hidden = false;
+  const b = btn.getBoundingClientRect(), w = rm.offsetWidth, h = rm.offsetHeight;
+  const up = innerHeight - b.bottom < h + 12 && b.top > h + 12;
+  rm.style.left = Math.max(8, Math.min(b.right - w, innerWidth - w - 8)) + 'px';
+  rm.style.top = (up ? b.top - h - 4 : b.bottom + 4) + 'px';
+  rm.querySelector('button').focus();
+}
+addEventListener('scroll', e => { if (!rm.hidden && !rm.contains(e.target)) closeRowMenu(); }, true);
+addEventListener('resize', closeRowMenu);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !rm.hidden) { const b = RM.btn; closeRowMenu(); if (b && b.isConnected) b.focus(); } });
 document.addEventListener('click', async e => {
+  if (!rm.hidden && !e.target.closest('#rowmenu,[data-act="menu"]')) closeRowMenu();
   const hit = e.target.closest('.peta .pd-hit');
   if (!hit) ptip.dataset.armed = '';
   else {   // HP: ketukan pertama menampilkan tooltip, ketukan kedua membuka formasi
@@ -947,11 +971,14 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
   if (t.dataset.tab) return tab(t.dataset.tab);
   const a = t.dataset.act;
-  if (a === 'add') { const b = rowOf(t), r = { id: uid(), nama: b.nama }; fill(r); S.rows.push(r); save(); push(r); renderAll(); const el = $(`#tb tr[data-id="${r.id}"] input[data-c=inst]`); if (el) el.focus(); }
+  if (a === 'menu') return openRowMenu(t);
+  const mr = a === 'madd' || a === 'mdel' ? S.rows.find(x => x.id === RM.id) : null;   // baris yang menu-nya dibuka
+  if (a === 'madd' || a === 'mdel') { closeRowMenu(); if (!mr) return; }
+  if (a === 'add' || a === 'madd') { const b = mr || rowOf(t), r = { id: uid(), nama: b.nama }; fill(r); S.rows.push(r); save(); push(r); renderAll(); const el = $(`#tb tr[data-id="${r.id}"] input[data-c=inst]`); if (el) el.focus(); }
   else if (a === 'edit') { const r = rowOf(t); OPENED.add(r.id); renderTable(); const el = $(`#tb tr[data-id="${r.id}"] input[data-c=inst]`); if (el) el.focus(); }
   else if (a === 'done') { const r = rowOf(t); if (document.activeElement) document.activeElement.blur(); OPENED.delete(r.id); renderTable(); }
-  else if (a === 'del') {
-    const r = rowOf(t), g = grp(r), n = g.indexOf(r) + 1;
+  else if (a === 'del' || a === 'mdel') {
+    const r = mr || rowOf(t), g = grp(r), n = g.indexOf(r) + 1;
     const yes = await ask(g.length > 1
       ? { title: 'Hapus pilihan formasi?', msg: `Pilihan ${n} milik ${r.nama} akan dihapus.`, ok: 'Hapus', danger: true }
       : { title: 'Hapus alumni?', msg: `${r.nama} akan dihapus dari daftar.`, ok: 'Hapus', danger: true });
