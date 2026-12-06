@@ -99,7 +99,7 @@ Catatan: awali `kualifikasi.p` dengan jenjang (`D-III`, `D-IV`, `S-1`, `S-2`, `S
 4. Tempel URL itu ke `API_URL` di `js/config.js`, commit, tunggu GitHub Pages ter-update.
 5. Buka web, masukkan kode akses saat diminta (tersimpan di browser tersebut). Data di sheet **Alumni** (dibuat otomatis) dibaca ulang tiap 15 detik.
 
-Jika `Code.gs` diubah, lakukan **Deploy → Manage deployments → Edit → New version**. Jangan ubah header/kolom pertama (`id`) di sheet. Jika dua orang mengedit alumni yang sama bersamaan, perubahan terakhir yang menang.
+Hapus di web **tidak membuang** data: barisnya dipindah ke sheet `dihapus sementara` (otomatis dibuat, tidak tampil di web). Untuk memulihkan: buka sheet itu, blok barisnya, lalu menu **Alumni → Pulihkan baris terpilih**. Menu **Alumni → Kosongkan sampah** membuang yang lebih dari 30 hari. Menu `Alumni` muncul setelah Sheet dimuat ulang. Jika `Code.gs` diubah, lakukan **Deploy → Manage deployments → Edit → New version**. Jangan ubah header/kolom pertama (`id`) di sheet. Jika dua orang mengedit alumni yang sama bersamaan, perubahan terakhir yang menang.
 
 
 ## Peta sebaran formasi (tab Rekap)

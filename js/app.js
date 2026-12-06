@@ -151,10 +151,10 @@ const OPENED = new Set();
 const isLocked = r => !!r.key && !OPENED.has(r.id);
 // Tombol ✓ selalu tampil; baru bisa diklik setelah semua kolom terisi (formasi final terpilih).
 const doneBtn = r => `<button data-act="done" class="ok"${r.key ? '' : ' disabled'} title="${r.key ? 'Selesai' : 'Lengkapi semua kolom dulu'}" aria-label="Selesai">${ICON.done}</button>`;
-const rowHtml = (r, i = 0, n = 1) => { const lk = isLocked(r); const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf', lk && 'lk'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
-  (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}"${lk ? ' readonly' : ''}>${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + `</td>` +
+const rowHtml = (r, i = 0, n = 1) => { const lk = isLocked(r); const cl = [n > 1 && 'multi', n > 1 && !i && 'first', BADIDS.has(r.id) && 'conf', FLAG[r.id] && 'flagged', lk && 'lk'].filter(Boolean).join(' '); return `<tr data-id="${r.id}"${cl ? ` class="${cl}"` : ''}><td>` +
+  (i ? `<span class="pil">↳ Pilihan ${i + 1}</span>` : `<input data-c="nama" value="${esc(r.nama)}"${lk ? ' readonly' : ''}>${n > 1 ? `<span class="pil">${n} pilihan formasi</span>` : ''}`) + flagHtml(r) + `</td>` +
   COLS.map(c => `<td><input data-c="${c}" autocomplete="off"${MOB() || lk ? ' readonly' : ''} placeholder="${MOB() ? 'ketuk untuk memilih' : 'ketik / pilih'}" value="${esc(r[c] || '')}" title="${esc(r[c] || '')}"></td>`).join('') +
-  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Edit baris ini" aria-label="Edit">'+ICON.edit+'</button>' : doneBtn(r)} <button data-act="add" title="Tambahkan formasi lain" aria-label="Tambah">${ICON.add}</button> <button data-act="del" class="danger" title="Hapus" aria-label="Hapus">${ICON.del}</button></td></tr>`; };
+  `<td class="st">${status(r)}</td><td class="act">${lk ? '<button data-act="edit" title="Edit baris ini" aria-label="Edit">'+ICON.edit+'</button>' : doneBtn(r)} ${i === n - 1 ? `<button data-act="add" title="Tambahkan formasi lain" aria-label="Tambah">${ICON.add}</button>` : '<button class="slot" tabindex="-1" aria-hidden="true" disabled></button>'} <button data-act="del" class="danger" title="Hapus" aria-label="Hapus">${ICON.del}</button></td></tr>`; };
 function renderTable() {
   $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
 }
@@ -172,7 +172,7 @@ const sortBy = (arr, t, val) => { const { k, d } = SORT[t]; return k ? arr.map((
 function alumniGroups() {
   const order = [], by = {};
   S.rows.forEach(r => { const k = pn(r); (by[k] = by[k] || (order.push(k), [])).push(r); });
-  const V = (g, k) => { const r = g[0]; return k === 'nama' ? r.nama : k === 'status' ? (BY[r.key] ? 1 : 0) : r[k]; };
+  const V = (g, k) => { const r = g[0]; return k === 'nama' ? r.nama : k === 'status' ? (BY[r.key] ? 1 : 0) : k === 'dibuat' ? Math.max(0, ...g.map(madeAt)) : k === 'diubah' ? Math.max(0, ...g.map(x => Date.parse(x.updated || '') || madeAt(x))) : r[k]; };
   return sortBy(order.map(k => by[k]), 'alumni', V);
 }
 const alumniRows = () => alumniGroups().flat();
@@ -188,11 +188,12 @@ function sortBar(t, opts) {
   <label>Arah <select data-sort="${t}" data-f="d"><option value="asc"${SORT[t].d === 'asc' ? ' selected' : ''}>Naik (A → Z, kecil → besar)</option><option value="desc"${SORT[t].d === 'desc' ? ' selected' : ''}>Turun (Z → A, besar → kecil)</option></select></label></div>`;
 }
 // kontrol urutan dibuat sekali (tidak ikut digambar ulang oleh sinkronisasi, supaya dropdown yang terbuka tidak tertutup)
-$('#sortA').innerHTML = sortBar('alumni', [['nama', 'Nama'], ['inst', 'Instansi'], ['jabatan', 'Jabatan'], ['kual', 'Kualifikasi (prodi)'], ['place', 'Penempatan'], ['jalur', 'Jalur'], ['status', 'Status (terplot)']]);
+$('#sortA').innerHTML = sortBar('alumni', [['nama', 'Nama'], ['inst', 'Instansi'], ['jabatan', 'Jabatan'], ['kual', 'Kualifikasi (prodi)'], ['place', 'Penempatan'], ['jalur', 'Jalur'], ['status', 'Status (terplot)'], ['dibuat', 'Terakhir ditambah'], ['diubah', 'Terakhir diubah']]);
 $('#sortR').innerHTML = sortBar('rekap', [['jabatan', 'Jabatan'], ['inst', 'Instansi'], ['place', 'Penempatan'], ['alumni', 'Jumlah alumni'], ['kuota', 'Total kuota'], ['status', 'Status (melebihi kuota)']]);
 document.addEventListener('change', e => {
   const el = e.target.closest('select[data-sort]'); if (!el) return;
   SORT[el.dataset.sort][el.dataset.f] = el.value;
+  if (el.dataset.f === 'k' && (el.value === 'dibuat' || el.value === 'diubah')) { SORT[el.dataset.sort].d = 'desc'; const ds = $(`select[data-sort="${el.dataset.sort}"][data-f="d"]`); if (ds) ds.value = 'desc'; }   // yang terbaru di atas
   try { localStorage.setItem('cpns-sort', JSON.stringify(SORT)); } catch (x) {}
   el.dataset.sort === 'alumni' ? renderTable() : renderRekap();
 });
@@ -806,6 +807,70 @@ function ask({ title = '', msg = '', ok = 'OK', cancel = 'Batal', danger = false
 }
 
 /* ---------- sinkronisasi Google Sheet (opsional: aktif jika API_URL di config.js diisi) ---------- */
+/* ---------- penanda "Baru" / "Diubah" dari orang lain, pemberitahuan, urungkan (semua di browser; server tidak diubah) ---------- */
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+let SEEN = lsGet('cpns-seen', null);   // id -> nilai `updated` terakhir yang sudah diketahui (null = belum pernah sinkron: isi diam-diam)
+let FLAG = lsGet('cpns-flag', {});     // id -> 'baru' | 'diubah' (belum dilihat)
+const PENDOWN = new Set();             // id yang baru saya simpan: jangan dianggap perubahan orang lain
+const saveFlags = () => { try { localStorage.setItem('cpns-flag', JSON.stringify(FLAG)); if (SEEN) localStorage.setItem('cpns-seen', JSON.stringify(SEEN)); } catch (e) {} };
+const madeAt = r => { const t = parseInt(String(r.id).slice(0, -4), 36); return t > 1.5e12 && t < Date.now() + 864e5 ? t : 0; };   // id = jam pembuatan + 4 karakter acak
+const ago = t => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'baru saja' : s < 3600 ? Math.floor(s / 60) + ' mnt lalu' : s < 86400 ? Math.floor(s / 3600) + ' jam lalu' : Math.floor(s / 86400) + ' hari lalu'; };
+function flagHtml(r) {
+  const f = FLAG[r.id]; if (!f) return '';
+  const t = (f === 'baru' && madeAt(r)) || Date.parse(r.updated || '') || 0;
+  return `<button type="button" class="bdg ${f}" data-act="seen" title="Dari orang lain - klik untuk menandai sudah dilihat">${f === 'baru' ? 'Baru' : 'Diubah'}${t ? ' · ' + ago(t) : ''}</button>`;
+}
+function updateFlagUi() {
+  const n = Object.keys(FLAG).filter(id => S.rows.some(r => r.id === id)).length, b = document.querySelector('nav [data-tab="alumni"]'); if (!b) return;
+  let c = b.querySelector('.cnt');
+  if (!n) { if (c) c.remove(); return; }
+  if (!c) { c = document.createElement('span'); c.className = 'cnt'; b.appendChild(c); }
+  c.textContent = n; c.title = `${n} baris baru/diubah oleh orang lain`;
+}
+function clearFlag(id) {
+  if (!FLAG[id]) return; delete FLAG[id]; saveFlags();
+  const tr = $(`#tb tr[data-id="${id}"]`); if (tr) { tr.classList.remove('flagged'); const b = tr.querySelector('.bdg'); if (b) b.remove(); }
+  updateFlagUi();
+}
+function paintFlags() {   // pasang penanda tanpa menggambar ulang tabel (saat pengguna sedang mengetik)
+  $$('#tb tr[data-id]').forEach(tr => {
+    const r = S.rows.find(x => x.id === tr.dataset.id); if (!r || !FLAG[r.id] || tr.classList.contains('flagged')) return;
+    tr.classList.add('flagged'); tr.firstElementChild.insertAdjacentHTML('beforeend', flagHtml(r));
+  });
+  updateFlagUi();
+}
+let toastT;
+function toast(msg, acts = [], ms = 9000) {
+  let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = `<span>${esc(msg)}</span>` + acts.map((a, i) => `<button type="button" data-ti="${i}">${esc(a[0])}</button>`).join('') + '<button type="button" data-ti="x" aria-label="Tutup">×</button>';
+  el.hidden = false;
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ti !== 'x') acts[+b.dataset.ti][1](); el.hidden = true; };
+  clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, ms);
+}
+function notifyFlags(nb, nd) {
+  const m = [nb && `${nb} alumni baru`, nd && `${nd} diubah`].filter(Boolean).join(', ') + ' oleh orang lain';
+  toast(m[0].toUpperCase() + m.slice(1), [
+    ['Lihat', () => { tab('alumni'); renderAll(); const tr = $('#tb tr.flagged'); if (tr) tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); }],
+    ['Tandai dilihat', () => { FLAG = {}; saveFlags(); renderTable(); updateFlagUi(); }]
+  ], 12000);
+}
+async function markOwn(ids) {   // catat `updated` terbaru baris yang barusan saya simpan, supaya tidak dikira perubahan orang lain
+  try {
+    const j = await fetch(`${API}?action=list&kode=${encodeURIComponent(kode)}`).then(r => r.json());
+    if (j.ok && SEEN) { ids.forEach(id => { const x = j.rows.find(r => r.id === id); if (x) SEEN[id] = x.updated; else delete SEEN[id]; delete FLAG[id]; }); saveFlags(); }
+  } catch (e) {} finally { ids.forEach(id => PENDOWN.delete(id)); }
+}
+// nama mirip (sama kata-katanya / selisih ejaan kecil) dengan alumni yang sudah ada
+const levNama = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; };
+function namaMirip(nama) {
+  const a = norm(nama); if (!a) return null; const ta = a.split(' '), seen = new Set();
+  for (const r of S.rows) {
+    const b = pn(r); if (!b || b === a || seen.has(b)) continue; seen.add(b);
+    const tb = b.split(' '), [sm, lg] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+    if ((sm.length >= 2 && sm.every(w => lg.includes(w))) || (Math.min(a.length, b.length) >= 6 && levNama(a, b) <= 2)) return r.nama;
+  }
+  return null;
+}
 const API = typeof API_URL !== 'undefined' ? API_URL : '';
 let kode = localStorage.getItem('cpns-kode') || '', chain = Promise.resolve();
 const dirty = new Set();
@@ -819,15 +884,15 @@ const setSync = t => {
 const slim = r => ({ id: r.id, nama: r.nama, inst: r.inst || '', jabatan: r.jabatan || '', kual: r.kual || '', place: r.place || '', jalur: r.jalur || '', key: r.key || '' });
 function send(body, ids) {
   if (!API) return;
-  ids.forEach(i => dirty.add(i)); setSync('⏳ Menyimpan…');
+  ids.forEach(i => { dirty.add(i); PENDOWN.add(i); }); setSync('⏳ Menyimpan…');
   chain = chain.then(async () => {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, kode }) });
     const j = await r.json();
     if (!j.ok) { if (j.error === 'kode') { kode = ''; localStorage.removeItem('cpns-kode'); } throw new Error(j.error || 'gagal'); }
-    ids.forEach(i => dirty.delete(i)); setSync('☁️ Tersimpan');
+    ids.forEach(i => dirty.delete(i)); setSync('☁️ Tersimpan'); markOwn(ids);
   }).catch(e => setSync('⚠️ Gagal menyimpan (' + e.message + ')'));
 }
-const push = (...rs) => send({ action: 'upsert', rows: rs.map(slim) }, rs.map(r => r.id));
+const push = (...rs) => { rs.forEach(r => { r.updated = new Date().toISOString(); }); return send({ action: 'upsert', rows: rs.map(slim) }, rs.map(r => r.id)); };
 const remove = id => send({ action: 'delete', id }, [id]);
 async function pull(first) {
   if (!API) return setSync();
@@ -844,12 +909,24 @@ async function pull(first) {
     localStorage.setItem('cpns-kode', kode);
     if (first === true && !j.rows.length && S.rows.length && await ask({ title: 'Google Sheet masih kosong', msg: `Unggah ${S.rows.length} alumni dari browser ini?`, ok: 'Unggah' })) { push(...S.rows); return; }
     const loc = new Map(S.rows.map(r => [r.id, r]));
+    // penanda "Baru"/"Diubah": bandingkan nilai `updated` dari server dengan yang terakhir diketahui browser ini
+    const awal = SEEN === null; if (awal) SEEN = {};
+    let nb = 0, nd = 0; const ada = new Set(j.rows.map(x => x.id));
+    j.rows.forEach(x => {
+      if (dirty.has(x.id) || PENDOWN.has(x.id)) return;
+      if (awal) { SEEN[x.id] = x.updated; return; }
+      if (!(x.id in SEEN)) { if (!loc.has(x.id)) { FLAG[x.id] = 'baru'; nb++; } SEEN[x.id] = x.updated; }
+      else if (SEEN[x.id] !== x.updated) { SEEN[x.id] = x.updated; if (FLAG[x.id] !== 'baru') FLAG[x.id] = 'diubah'; nd++; }
+    });
+    Object.keys(SEEN).forEach(id => { if (!ada.has(id) && !dirty.has(id) && !PENDOWN.has(id)) { delete SEEN[id]; delete FLAG[id]; } });
+    saveFlags();
     const rows = j.rows.filter(r => !(dirty.has(r.id) && !loc.has(r.id))).map(r => dirty.has(r.id) ? loc.get(r.id) : r);
     S.rows.filter(r => dirty.has(r.id) && !j.rows.some(x => x.id === r.id)).forEach(r => rows.push(r));
     S.rows = rows;
     S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; if (!r.key) r.n = cands(r, '').length; });
     save(); setSync('☁️ Tersinkron');
-    if (!(document.activeElement && document.activeElement.closest('#tb')) && dd.hidden) renderAll();   // jangan gambar ulang saat menu pilihan terbuka
+    if (!(document.activeElement && document.activeElement.closest('#tb')) && dd.hidden) renderAll(); else paintFlags();   // jangan gambar ulang saat menu pilihan terbuka
+    updateFlagUi(); if (nb || nd) notifyFlags(nb, nd);
   } catch (e) { setSync('⚠️ Tidak bisa terhubung ke Google Sheet'); }
 }
 
@@ -875,13 +952,17 @@ document.addEventListener('click', async e => {
     const yes = await ask(g.length > 1
       ? { title: 'Hapus pilihan formasi?', msg: `Pilihan ${n} milik ${r.nama} akan dihapus.`, ok: 'Hapus', danger: true }
       : { title: 'Hapus alumni?', msg: `${r.nama} akan dihapus dari daftar.`, ok: 'Hapus', danger: true });
-    if (yes) { S.rows = S.rows.filter(x => x !== r); save(); remove(r.id); renderAll(); }
+    if (yes) {
+      const idx = S.rows.indexOf(r); S.rows = S.rows.filter(x => x !== r); delete FLAG[r.id]; save(); remove(r.id); renderAll();
+      toast(g.length > 1 ? `Pilihan ${n} milik ${r.nama} dihapus` : `${r.nama} dihapus`, [['Urungkan', () => { S.rows.splice(Math.min(idx, S.rows.length), 0, r); save(); push(r); renderAll(); }]], 10000);
+    }
   }
   else if (a === 'csv') csv();
   else if (a === 'xlsx') excel();
   else if (a === 'petapng') petaPng();
   else if (a === 'pz') { const sv = $('#peta svg'), v = pview(); if (t.dataset.v === 'reset') petaRegion(sv, ''); else petaZoomAt(sv, t.dataset.v === 'in' ? 1.6 : 1 / 1.6, v.x + v.w / 2, v.y + v.h / 2); }
   else if (a === 'preg') petaRegion($('#peta svg'), t.dataset.v);
+  else if (a === 'seen') clearFlag(t.closest('tr').dataset.id);
   else if (a === 'rankall') { PRANKALL = !PRANKALL; renderPeta(); }
   else if (a === 'pethl') { PETAHL = PETAHL === t.dataset.v ? '' : t.dataset.v; renderPeta(); }
   else if (a === 'clearonly') { F.only = ''; F.limit = 50; renderList(); }
@@ -916,8 +997,12 @@ $('#nn').addEventListener('input', syncNn); syncNn();
 $('#addf').addEventListener('submit', async e => {
   e.preventDefault();
   const r = { id: uid(), nama: $('#nn').value.trim() }; if (!r.nama) return;
-  const ada = grp(r);
-  if (ada.length && !(await ask({ title: 'Nama sudah ada', msg: `“${ada[0].nama}” sudah ada di daftar.\nTambahkan sebagai pilihan formasi ke-${ada.length + 1} untuk alumni yang sama?\n\nJika ini orang berbeda, tambahkan pembeda pada nama.`, ok: 'Tambahkan' }))) return;
+  let ada = grp(r), sama = false;
+  if (!ada.length) {   // belum ada nama persis sama: cek yang mirip (mis. "Yunus Iman" vs "Yunus Iman Katabba")
+    const m = namaMirip(r.nama);
+    if (m && await ask({ title: 'Nama mirip alumni lain', msg: `“${r.nama}” mirip dengan “${m}” yang sudah ada di daftar.\n\nApakah ini orang yang sama? Kalau ya, ini akan ditambahkan sebagai pilihan formasi berikutnya milik “${m}”.`, ok: 'Orang yang sama', cancel: 'Orang berbeda' })) { r.nama = m; ada = grp(r); sama = true; }
+  }
+  if (ada.length && !sama && !(await ask({ title: 'Nama sudah ada', msg: `“${ada[0].nama}” sudah ada di daftar.\nTambahkan sebagai pilihan formasi ke-${ada.length + 1} untuk alumni yang sama?\n\nJika ini orang berbeda, tambahkan pembeda pada nama.`, ok: 'Tambahkan' }))) return;
   fill(r); S.rows.push(r); save(); push(r); $('#nn').value = ''; syncNn();
   renderAll();
 });
@@ -945,3 +1030,5 @@ route();
   }
   hd.insertBefore(box, hd.firstChild);
 })();
+document.addEventListener('focusin', e => { const tr = e.target.closest && e.target.closest('#tb tr.flagged'); if (tr) clearFlag(tr.dataset.id); });   // mulai mengedit baris = dianggap sudah dilihat
+updateFlagUi();
