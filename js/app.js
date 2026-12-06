@@ -874,6 +874,7 @@ function namaMirip(nama) {
 const API = typeof API_URL !== 'undefined' ? API_URL : '';
 let kode = localStorage.getItem('cpns-kode') || '', chain = Promise.resolve();
 const dirty = new Set();
+const DEL = new Set();   // id yang baru saya hapus: jangan dimunculkan lagi oleh pull (daftar dari server bisa terlambat/lama)
 let denied = false;
 const SYNC_IC = { '💾': ICON.save, '☁️': ICON.cloud, '🔒': ICON.lock, '⚠️': ICON.warn, '⏳': ICON.clock };
 const setSync = t => {
@@ -890,10 +891,10 @@ function send(body, ids) {
     const j = await r.json();
     if (!j.ok) { if (j.error === 'kode') { kode = ''; localStorage.removeItem('cpns-kode'); } throw new Error(j.error || 'gagal'); }
     ids.forEach(i => dirty.delete(i)); setSync('☁️ Tersimpan'); markOwn(ids);
-  }).catch(e => setSync('⚠️ Gagal menyimpan (' + e.message + ')'));
+  }).catch(e => { if (body.action === 'delete') DEL.delete(body.id); setSync('⚠️ Gagal menyimpan (' + e.message + ')'); });
 }
 const push = (...rs) => { rs.forEach(r => { r.updated = new Date().toISOString(); }); return send({ action: 'upsert', rows: rs.map(slim) }, rs.map(r => r.id)); };
-const remove = id => send({ action: 'delete', id }, [id]);
+const remove = id => { DEL.add(id); return send({ action: 'delete', id }, [id]); };
 async function pull(first) {
   if (!API) return setSync();
   if (denied || ASK) return;
@@ -908,6 +909,8 @@ async function pull(first) {
     if (!j.ok) { kode = ''; localStorage.removeItem('cpns-kode'); return setSync('🔒 Kode akses salah - muat ulang halaman'); }
     localStorage.setItem('cpns-kode', kode);
     if (first === true && !j.rows.length && S.rows.length && await ask({ title: 'Google Sheet masih kosong', msg: `Unggah ${S.rows.length} alumni dari browser ini?`, ok: 'Unggah' })) { push(...S.rows); return; }
+    DEL.forEach(id => { if (!j.rows.some(x => x.id === id) && !dirty.has(id)) DEL.delete(id); });   // server sudah tidak punya: aman
+    j.rows = j.rows.filter(x => !DEL.has(x.id));
     const loc = new Map(S.rows.map(r => [r.id, r]));
     // penanda "Baru"/"Diubah": bandingkan nilai `updated` dari server dengan yang terakhir diketahui browser ini
     const awal = SEEN === null; if (awal) SEEN = {};
@@ -954,7 +957,7 @@ document.addEventListener('click', async e => {
       : { title: 'Hapus alumni?', msg: `${r.nama} akan dihapus dari daftar.`, ok: 'Hapus', danger: true });
     if (yes) {
       const idx = S.rows.indexOf(r); S.rows = S.rows.filter(x => x !== r); delete FLAG[r.id]; save(); remove(r.id); renderAll();
-      toast(g.length > 1 ? `Pilihan ${n} milik ${r.nama} dihapus` : `${r.nama} dihapus`, [['Urungkan', () => { S.rows.splice(Math.min(idx, S.rows.length), 0, r); save(); push(r); renderAll(); }]], 10000);
+      toast(g.length > 1 ? `Pilihan ${n} milik ${r.nama} dihapus` : `${r.nama} dihapus`, [['Urungkan', () => { DEL.delete(r.id); S.rows.splice(Math.min(idx, S.rows.length), 0, r); save(); push(r); renderAll(); }]], 10000);
     }
   }
   else if (a === 'csv') csv();
