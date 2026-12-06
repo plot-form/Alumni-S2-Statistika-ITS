@@ -80,21 +80,29 @@ const WILAYAH = (() => {
     for (const [re, k, v] of TERMS_RE) if (re.test(t)) return v;   // sudah urut panjang → cocok pertama = paling spesifik
     return null;
   }
+  // sama seperti dari(), tetapi bila istilah yang cocok adalah nama kota (bukan provinsi) ikut dikembalikan kabupaten/kota-nya
+  function dariKab(text) {
+    const t = norm(text);
+    for (const [re, k, v] of TERMS_RE) if (re.test(t)) { const kk = k in KOTA ? cariKabKey(k) : null; return { p: v, k: kk && KABUPATEN[kk] === v ? kk : null }; }
+    return null;
+  }
   const cari = n => { const t = norm(n).trim(); return CANON.find(c => c.toUpperCase() === t) || ALIAS[t] || null; };
   // "PUSKESMAS OKA KAB. FLORES TIMUR" / "... KOTA BOGOR" → provinsi lewat tabel kabupaten (js/kabupaten.js)
   const sq = s => s.replace(/ DAN /g, ' ').replace(/ /g, ''), SQ = {};
-  Object.keys(KABUPATEN).forEach(k => { SQ[sq(k)] = KABUPATEN[k]; });
-  const cariKab = nm => KABUPATEN[nm] || KABUPATEN['KOTA ' + nm] || SQ[sq(nm)] || SQ['KOTA' + sq(nm)] || ({ 'BUKITTINGI': 'Sumatera Barat' })[nm] || null;
+  Object.keys(KABUPATEN).forEach(k => { SQ[sq(k)] = k; });
+  // nama (atau nama tanpa spasi/"dan") → kunci KABUPATEN, mis. "BOGOR" → "BOGOR", "JAMBI" → "KOTA JAMBI"
+  const cariKabKey = nm => KABUPATEN[nm] ? nm : KABUPATEN['KOTA ' + nm] ? 'KOTA ' + nm : SQ[sq(nm)] || SQ['KOTA' + sq(nm)] || ({ 'BUKITTINGI': 'KOTA BUKITTINGGI' })[nm] || null;
+  const cariKab = nm => { const k = cariKabKey(nm); return k ? KABUPATEN[k] : null; };
   const KAB_RE = /\b(KAB(?:UPATEN)?|KOTA)\.?\s+(?:ADM\.?\s+)?([A-Z][A-Z0-9 .'\-]*)/g;
   function kabupaten(text) {
     const s = String(text || '').toUpperCase(); let m; KAB_RE.lastIndex = 0;
     const kp = /KPPG KELAS (?:I|II) ([A-Z0-9 .'\-]+)/.exec(s);   // BGN: "KPPG Kelas II Muara Enim" → kabupaten Muara Enim
-    if (kp) { const w = kp[1].replace(/[^A-Z0-9]+/g, ' ').trim().split(' '); for (let n = w.length; n > 0; n--) { const p = cariKab(w.slice(0, n).join(' ')); if (p) return p; } }
+    if (kp) { const w = kp[1].replace(/[^A-Z0-9]+/g, ' ').trim().split(' '); for (let n = w.length; n > 0; n--) { const k = cariKabKey(w.slice(0, n).join(' ')); if (k) return { p: KABUPATEN[k], k }; } }
     while ((m = KAB_RE.exec(s))) {
       const w = m[2].replace(/[^A-Z0-9]+/g, ' ').trim().split(' ');
       for (let n = w.length; n > 0; n--) {   // buang kata di belakang sampai cocok
-        const nm = w.slice(0, n).join(' '), p = (m[1] === 'KOTA' && KABUPATEN['KOTA ' + nm]) || cariKab(nm);
-        if (p) return p;
+        const nm = w.slice(0, n).join(' '), k = (m[1] === 'KOTA' && KABUPATEN['KOTA ' + nm] && 'KOTA ' + nm) || cariKabKey(nm);
+        if (k) return { p: KABUPATEN[k], k };
       }
     }
     return null;
@@ -106,16 +114,67 @@ const WILAYAH = (() => {
     const a = String(f.satker || '').toUpperCase(), u = String(f.unit || '').split(' › ')[0].toUpperCase(), t = a + ' | ' + u;
     return !PUSAT_TIDAK.test(t) && (PUSAT_YA.test(a) || PUSAT_YA.test(u) || /\bPOLRI\b/.test(a));
   };
+  // Pemindai longgar: nama kabupaten/kota yang muncul tanpa awalan "Kab."/"Kota" (mis. "UIN Sunan Kudus"). Hanya dipakai bila
+  // kabupatennya berada di provinsi yang sudah ditentukan, dan nama provinsi dibuang dulu dari teks supaya tidak salah cocok.
+  const NAMA_PROV = [...CANON.map(n => n.toUpperCase()), ...Object.keys(ALIAS)].sort((a, b) => b.length - a.length);
+  const NAMA_KAB = (() => {
+    const r = [];
+    Object.keys(KABUPATEN).forEach(k => {
+      r.push([k, k]);
+      if (k.startsWith('KOTA ') && !KABUPATEN[k.slice(5)]) r.push([k.slice(5), k]);   // "JAMBI" → KOTA JAMBI bila tidak ada kabupaten bernama sama
+    });
+    return r.filter(([t]) => t.length >= 4).sort((a, b) => b[0].length - a[0].length);
+  })();
+  function kabLonggar(text, p) {
+    let t = norm(text);
+    NAMA_PROV.forEach(n => { t = t.split(' ' + n + ' ').join('  '); });
+    for (const [term, k] of NAMA_KAB) if (KABUPATEN[k] === p && t.includes(' ' + term + ' ')) return k;
+    return null;
+  }
+  // Unit yang namanya tidak menyebut kabupaten/kota (kampus, rumah sakit, taman nasional, BKSDA): letak kantor/kampus induknya.
+  // Hanya yang letaknya pasti; sisanya tetap di tingkat provinsi. Format: [kata kunci (huruf besar), kunci KABUPATEN].
+  const UNIT_KAB = [
+    ['UNIVERSITAS HASANUDDIN', 'KOTA MAKASSAR'], ['POLITEKNIK NEGERI UJUNG PANDANG', 'KOTA MAKASSAR'], ['UNIVERSITAS GADJAH MADA', 'SLEMAN'], ['UNIVERSITAS NEGERI YOGYAKARTA', 'SLEMAN'],
+    ['UNIVERSITAS PEMBANGUNAN NASIONAL VETERAN YOGYAKARTA', 'SLEMAN'], ['UIN SUNAN KALIJAGA', 'KOTA YOGYAKARTA'], ['INSTITUT SENI INDONESIA YOGYAKARTA', 'BANTUL'],
+    ['UNIVERSITAS NEGERI JAKARTA', 'KOTA ADMINISTRASI JAKARTA TIMUR'], ['RUMAH SAKIT UMUM PUSAT PERSAHABATAN', 'KOTA ADMINISTRASI JAKARTA TIMUR'], ['RUMAH SAKIT UMUM PUSAT FATMAWATI', 'KOTA ADMINISTRASI JAKARTA SELATAN'],
+    ['RUMAH SAKIT JIWA DR SOEHARTO HEERDJAN', 'KOTA ADMINISTRASI JAKARTA BARAT'], ['UNIVERSITAS INDONESIA', 'KOTA DEPOK'], ['POLITEKNIK NEGERI JAKARTA', 'KOTA DEPOK'],
+    ['UIN SYARIF HIDAYATULLAH', 'KOTA TANGERANG SELATAN'], ['UNIVERSITAS TERBUKA', 'KOTA TANGERANG SELATAN'], ['UNIVERSITAS SULTAN AGENG TIRTAYASA', 'KOTA SERANG'], ['UIN SULTAN MAULANA HASANUDDIN BANTEN', 'KOTA SERANG'],
+    ['UNIVERSITAS BRAWIJAYA', 'KOTA MALANG'], ['RUMAH SAKIT JIWA DR RADJIMAN WEDIODININGRAT', 'MALANG'], ['UNIVERSITAS AIRLANGGA', 'KOTA SURABAYA'], ['INSTITUT TEKNOLOGI SEPULUH NOPEMBER', 'KOTA SURABAYA'],
+    ['UNIVERSITAS PEMBANGUNAN NASIONAL VETERAN JAWA TIMUR', 'KOTA SURABAYA'], ['UNIVERSITAS NEGERI GORONTALO', 'KOTA GORONTALO'], ['UNIVERSITAS SEBELAS MARET', 'KOTA SURAKARTA'],
+    ['UNIVERSITAS DIPONEGORO', 'KOTA SEMARANG'], ['UNIVERSITAS JENDERAL SOEDIRMAN', 'BANYUMAS'], ['UIN PROFESOR KIAI HAJI SAIFUDDIN ZUHRI', 'BANYUMAS'],
+    ['UNIVERSITAS TIDAR', 'KOTA MAGELANG'], ['UIN RADEN INTAN', 'KOTA BANDAR LAMPUNG'], ['UNIVERSITAS LAMPUNG', 'KOTA BANDAR LAMPUNG'], ['POLITEKNIK NEGERI LAMPUNG', 'KOTA BANDAR LAMPUNG'],
+    ['INSTITUT TEKNOLOGI SUMATERA', 'LAMPUNG SELATAN'], ['UNIVERSITAS UDAYANA', 'BADUNG'], ['POLITEKNIK NEGERI BALI', 'BADUNG'], ['UNIVERSITAS PENDIDIKAN GANESHA', 'BULELENG'],
+    ['UNIVERSITAS ANDALAS', 'KOTA PADANG'], ['UNIVERSITAS SUMATERA UTARA', 'KOTA MEDAN'], ['UNIVERSITAS MULAWARMAN', 'KOTA SAMARINDA'], ['INSTITUT TEKNOLOGI KALIMANTAN', 'KOTA BALIKPAPAN'],
+    ['UNIVERSITAS TANJUNGPURA', 'KOTA PONTIANAK'], ['UNIVERSITAS TEUKU UMAR', 'ACEH BARAT'], ['UNIVERSITAS SYIAH KUALA', 'KOTA BANDA ACEH'], ['UNIVERSITAS TADULAKO', 'KOTA PALU'],
+    ['UNIVERSITAS PATTIMURA', 'KOTA AMBON'], ['UNIVERSITAS SULAWESI BARAT', 'MAJENE'], ['UNIVERSITAS NUSA CENDANA', 'KOTA KUPANG'], ['UNIVERSITAS BENGKULU', 'KOTA BENGKULU'],
+    ['POLITEKNIK NEGERI SRIWIJAYA', 'KOTA PALEMBANG'], ['UNIVERSITAS SRIWIJAYA', 'OGAN ILIR'], ['UNIVERSITAS RIAU', 'KOTA PEKANBARU'], ['UIN SULTAN SYARIF KASIM', 'KOTA PEKANBARU'],
+    ['UNIVERSITAS JAMBI', 'MUARO JAMBI'], ['UIN SULTHAN THAHA SAIFUDDIN', 'KOTA JAMBI'], ['UNIVERSITAS PADJADJARAN', 'SUMEDANG'], ['UNIVERSITAS PENDIDIKAN INDONESIA', 'KOTA BANDUNG'],
+    ['UNIVERSITAS SILIWANGI', 'KOTA TASIKMALAYA'], ['UNIVERSITAS SAM RATULANGI', 'KOTA MANADO'],
+    ['TAMAN NASIONAL KOMODO', 'MANGGARAI BARAT'], ['TAMAN NASIONAL WAY KAMBAS', 'LAMPUNG TIMUR'], ['TAMAN NASIONAL BALI BARAT', 'JEMBRANA'], ['TAMAN NASIONAL TANJUNG PUTING', 'KOTAWARINGIN BARAT'],
+    ['TAMAN NASIONAL WASUR', 'MERAUKE'], ['TAMAN NASIONAL BROMO TENGGER SEMERU', 'KOTA MALANG'], ['TAMAN NASIONAL GUNUNG GEDE PANGRANGO', 'CIANJUR'], ['TAMAN NASIONAL UJUNG KULON', 'PANDEGLANG'],
+    ['TAMAN NASIONAL LORE LINDU', 'KOTA PALU'], ['TAMAN NASIONAL BETUNG KERIHUN', 'KAPUAS HULU']
+  ].map(([t, k]) => [' ' + t + ' ', k]).filter(([, k]) => KABUPATEN[k]);
+  const BKSDA = { 'Sumatera Utara': 'KOTA MEDAN', 'Jawa Barat': 'KOTA BANDUNG', 'Riau': 'KOTA PEKANBARU', 'Jambi': 'KOTA JAMBI', 'Papua': 'KOTA JAYAPURA', 'Nusa Tenggara Timur': 'KOTA KUPANG',
+    'Kalimantan Barat': 'KOTA PONTIANAK', 'Sulawesi Selatan': 'KOTA MAKASSAR', 'Kalimantan Timur': 'KOTA SAMARINDA', 'Nusa Tenggara Barat': 'KOTA MATARAM', 'Maluku': 'KOTA AMBON',
+    'Bengkulu': 'KOTA BENGKULU', 'Kalimantan Selatan': 'KOTA BANJARBARU', 'Papua Barat Daya': 'KOTA SORONG' };
+  function unitKab(text, p) {
+    const t = norm(text).replace(/ (?:DAN|YANG) /g, ' ');
+    for (const [term, k] of UNIT_KAB) if (KABUPATEN[k] === p && t.includes(term)) return k;
+    if (/ BALAI (?:BESAR )?KONSERVASI SUMBER DAYA ALAM /.test(t) && BKSDA[p] && KABUPATEN[BKSDA[p]] === p) return BKSDA[p];
+    return null;
+  }
   function tentukan(f) {
     const teks = [f.satker, f.unit].filter(Boolean).join(' ');
-    let p = f.provinsi ? (cari(f.provinsi) || dari(f.provinsi)) : null;
-    if (!p) p = kabupaten(teks);
-    if (!p) p = dari(teks);
-    if (p) return { p, pusat: false };
-    return pusat(f) ? { p: 'DKI Jakarta', pusat: true } : { p: null, pusat: false };
+    let p = f.provinsi ? (cari(f.provinsi) || dari(f.provinsi)) : null, k = null;
+    if (!p) { const h = kabupaten(teks); if (h) { p = h.p; k = h.k; } }
+    if (!p) { const h = dariKab(teks); if (h) { p = h.p; k = h.k; } }
+    if (p && !k) k = unitKab(teks, p) || kabLonggar(teks, p);
+    if (p) return { p, k, pusat: false };
+    return pusat(f) ? { p: 'DKI Jakarta', k: 'KOTA ADMINISTRASI JAKARTA PUSAT', pusat: true } : { p: null, k: null, pusat: false };
   }
   const get = f => { let r = cache.get(f.key); if (!r) cache.set(f.key, r = tentukan(f)); return r; };
   const provOf = f => get(f).p;
+  provOf.kab = f => get(f).k;   // kunci KABUPATEN (mis. "KOTA JAMBI") atau null bila hanya provinsinya yang diketahui
   provOf.pusat = f => get(f).pusat;   // true = Jakarta hanya karena unit pusat (asumsi), bukan karena data menyebut Jakarta
   return provOf;
 })();

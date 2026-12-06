@@ -427,6 +427,10 @@ try { PETADOC = localStorage.getItem('cpns-petadoc') !== '0'; } catch (e) {}
 /* ---------- peta sebaran: satu dot = satu formasi yang sudah terisi alumni, diletakkan di dalam provinsinya ---------- */
 let PRANKALL = false;   // daftar peringkat: false = 8 teratas saja
 let PETAHL = '';   // provinsi yang sedang disorot (klik baris peringkat / provinsi di peta)
+let PKHL = '';     // kabupaten/kota yang sedang disorot (tampilan Kabupaten/Kota)
+let PKAB = true;   // tampilan peta: true = lingkaran per kabupaten/kota, false = dot per formasi di dalam provinsi (diingat di browser)
+try { PKAB = localStorage.getItem('cpns-petakab') !== '0'; } catch (e) {}
+const kabName = k => { const t = w => w.toLowerCase().replace(/(^| )([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (Dan|Di) /g, x => x.toLowerCase()); k = k.replace(/^(KOTA )?ADMINISTRASI /, '$1'); return k.startsWith('KOTA ') ? 'Kota ' + t(k.slice(5)) : 'Kab. ' + t(k); };
 /* Zoom & geser peta: yang diubah hanya viewBox SVG (PV = {x,y,w,h}; null = peta penuh). Dot dikecilkan saat zoom-in
    supaya dot yang bertumpuk terpisah. Pilihan wilayah (Sumatera, Jawa, ...) = zoom otomatis ke kotak batas provinsinya. */
 let PV = null, PREG = '';
@@ -527,11 +531,17 @@ function renderPeta() {
   ents.forEach(e => {
     const f = BY[e[0]], p = WILAYAH(f);
     const bad = Object.keys(JALUR).some(j => dn(e[1].filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0));
-    const it = { f, bad, rs: e[1], pst: WILAYAH.pusat(f) };
+    const it = { f, bad, rs: e[1], pst: WILAYAH.pusat(f), k: WILAYAH.kab(f) };
     if (p) (by.get(p) || by.set(p, []).get(p)).push(it); else pusat.push(it);
   });
   if (!ents.length) { el.innerHTML = ''; return; }
   if (PETAHL && !by.has(PETAHL)) PETAHL = '';
+  // tampilan kabupaten/kota: formasi yang kabupatennya diketahui (dan punya titik) dikelompokkan jadi satu lingkaran per kabupaten/kota
+  const kabOn = PKAB, hasPt = it => kabOn && it.k && typeof KABTITIK !== 'undefined' && KABTITIK[it.k];
+  const bykab = new Map();
+  if (kabOn) by.forEach(L => L.forEach(it => { if (hasPt(it)) (bykab.get(it.k) || bykab.set(it.k, []).get(it.k)).push(it); }));
+  if (PKHL && !bykab.has(PKHL)) PKHL = '';
+  const nKabF = [...bykab.values()].reduce((a, L) => a + L.length, 0);
   const coarse = matchMedia('(pointer: coarse)').matches, sc = pscale(), vw = pview();
   const dot = (p, it, i) => {
     const n = p.p.length, r = Math.max(2.6, Math.min(5, p.r * 1.35));
@@ -553,21 +563,38 @@ function renderPeta() {
     return `<path d="${p.d}" class="pv${lv ? ' on l' + lv : ''}"${L.length ? ` data-prov="${esc(p.n)}"` : ''} data-tip="${esc(tip)}"></path>`;
   }).join('');
   const hl = PETAHL ? PETA.prov.filter(p => p.n === PETAHL).map(p => `<path d="${p.d}" class="pv-hl"></path>`).join('') : '';
-  const dd = PETA.prov.map(p => (by.get(p.n) || []).map((it, i) => dot(p, it, i)));
+  const dd = PETA.prov.map(p => (by.get(p.n) || []).filter(it => !hasPt(it)).map((it, i) => dot(p, it, i)));
+  // lingkaran kabupaten/kota: yang besar digambar dulu supaya yang kecil tetap bisa diklik
+  let kbv = '', kbh = '';
+  if (kabOn) [...bykab].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1)).forEach(([k, L]) => {
+    const [x, y] = KABTITIK[k], n = L.length, nb = L.filter(it => it.bad).length, nal = new Set(L.flatMap(it => it.rs.map(pn))).size, np = L.filter(it => it.pst).length;
+    const r = Math.min(10, 3.2 + Math.sqrt(n) * 1.5), cls = nb ? 'pd-bad' : np === n ? 'pd-pusat' : 'pd-ok';
+    const dim = (PKHL && k !== PKHL) || (PETAHL && KABUPATEN[k] !== PETAHL) ? ' dim' : '';
+    const tip = `<b>${esc(kabName(k))}</b> <span class="muted">${esc(KABUPATEN[k])}</span><br>${n} formasi terisi · ${nal} alumni${nb ? `<br><span class="bad">${ICON.warn} ${nb} formasi melebihi kuota</span>` : ''}${np ? `<br><span class="muted">${np} unit pusat - lokasi diasumsikan di Jakarta</span>` : ''}<br><span class="muted">${coarse ? 'Ketuk lagi' : 'Klik'} untuk melihat daftar formasinya</span>`;
+    if (k === PKHL) kbv += `<circle cx="${x}" cy="${y}" r="${((r + 3) / sc).toFixed(2)}" data-r0="${r + 3}" class="pk-hl"></circle>`;
+    kbv += `<circle cx="${x}" cy="${y}" r="${(r / sc).toFixed(2)}" data-r0="${r}" class="${cls} pk${dim}"></circle>`;
+    kbh += `<circle cx="${x}" cy="${y}" r="${((r + 2.5) / sc).toFixed(2)}" data-r0="${r + 2.5}" class="pd-hit" data-kab="${esc(k)}" data-tip="${esc(tip)}"></circle>`;
+  });
   const dots = dd.map(a => a.map(o => o.v).join('')).join(''), hits = dd.map(a => a.map(o => o.h).join('')).join('');
   const rank = [...by].map(([n, L]) => [n, L.length]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  // baris peringkat: [id, jumlah, label]; di tampilan kabupaten/kota yang diperingkat adalah kabupaten/kota
+  const rrows = kabOn ? [...bykab].map(([k, L]) => [k, L.length, kabName(k) + ' · ' + KABUPATEN[k]]).sort((a, b) => b[1] - a[1] || (a[2] < b[2] ? -1 : 1)) : rank.map(([n, c]) => [n, c, n]);
+  const rmx = Math.max(...rrows.map(r => r[1]), 1), ract = kabOn ? 'kabhl' : 'pethl', rhl = kabOn ? PKHL : PETAHL, runit = kabOn ? 'kabupaten/kota' : 'provinsi';
+  const det = kabOn && PKHL ? (() => { const L = bykab.get(PKHL); return `<div class="pkdet"><div class="pkh"><b>${esc(kabName(PKHL))}</b> <span class="muted">${esc(KABUPATEN[PKHL])} · ${L.length} formasi</span> <button type="button" class="lk" data-act="kabhl" data-v="${esc(PKHL)}">Tutup</button></div><ul>${L.map(it => `<li><button type="button" data-act="gotof" data-v="${esc(it.f.key)}"><span class="${it.bad ? 'bad' : 'ok'}">${it.bad ? ICON.warn : ICON.done}</span> <b>${esc(it.f.jabatan)}</b> - ${esc(it.f.inst.singkatan)} No. ${it.f.id} · ${[...new Set(it.rs.map(r => esc(r.nama)))].join(', ')}</button></li>`).join('')}</ul></div>`; })() : '';
   const nalPusat = new Set(pusat.flatMap(it => it.rs.map(pn))).size;
   const nPst = [...by.values()].reduce((s, L) => s + L.filter(it => it.pst).length, 0);
   const nBad = ents.filter((e, k) => { const f = BY[e[0]]; return Object.keys(JALUR).some(j => dn(e[1].filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0)); }).length;
   const nAl = new Set(ents.flatMap(e => e[1].map(pn))).size;
   const box = (n, t, c) => `<div class="pbox${c ? ' ' + c : ''}"><b>${nf(n)}</b><span>${t}</span></div>`;
   el.innerHTML = `<div class="card peta"><div class="peta-h"><h3>Peta sebaran minat formasi</h3><div class="seg" role="group" aria-label="Tambah peta ke dokumen Excel"><span>Tambah ke dokumen:</span><button type="button" data-act="petadoc" data-v="1" aria-pressed="${PETADOC}"${PETADOC ? ' class="on"' : ''}>Ya</button><button type="button" data-act="petadoc" data-v="0" aria-pressed="${!PETADOC}"${PETADOC ? '' : ' class="on"'}>Tidak</button></div></div>
-    <div class="pboxes">${box(rank.length, 'provinsi')}${box(ents.length, 'formasi')}${box(nAl, 'alumni')}${box(nBad, 'melebihi kuota', nBad ? 'warn' : '')}</div>
+    <div class="ptog seg" role="group" aria-label="Tampilan peta"><span>Tampilan:</span><button type="button" data-act="pkab" data-v="0" aria-pressed="${!kabOn}"${kabOn ? '' : ' class="on"'}>Provinsi</button><button type="button" data-act="pkab" data-v="1" aria-pressed="${kabOn}"${kabOn ? ' class="on"' : ''}>Kabupaten/Kota</button></div>
+    <div class="pboxes">${box(rank.length, 'provinsi')}${kabOn ? box(bykab.size, 'kabupaten/kota') : ''}${box(ents.length, 'formasi')}${box(nAl, 'alumni')}${box(nBad, 'melebihi kuota', nBad ? 'warn' : '')}</div>
     <div class="ptools"><div class="pz" role="group" aria-label="Zoom peta"><button type="button" data-act="pz" data-v="in" title="Perbesar" aria-label="Perbesar">+</button><button type="button" data-act="pz" data-v="out" title="Perkecil" aria-label="Perkecil">−</button><button type="button" data-act="pz" data-v="reset"${PV ? '' : ' disabled'}>Reset</button></div><div class="pregs" role="group" aria-label="Zoom ke wilayah">${['', ...Object.keys(REG)].map(n => `<button type="button" class="preg${n === PREG ? ' on' : ''}" data-act="preg" data-v="${esc(n)}" aria-pressed="${n === PREG}">${n || 'Semua'}</button>`).join('')}</div><span class="muted phint">${coarse ? 'Cubit/seret saat diperbesar' : 'Ctrl + scroll untuk zoom, seret untuk menggeser'}</span></div>
-    <svg${PV ? ' class="zm"' : ''} viewBox="${vw.x.toFixed(1)} ${vw.y.toFixed(1)} ${vw.w.toFixed(1)} ${vw.h.toFixed(1)}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${hl}${dots}${hits}</svg>
-    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta) · satu dot = satu formasi<span class="phelp"> · warna provinsi makin pekat = formasi terisi makin banyak · ${coarse ? 'ketuk dot dua kali' : 'klik dot'} untuk membuka formasinya</span></p>
-    <div class="prank" role="list" aria-label="Peringkat provinsi menurut jumlah formasi terisi">${rank.slice(0, PRANKALL || rank.length <= 8 ? rank.length : 8).map(([n, c]) => `<button type="button" role="listitem" class="rk${n === PETAHL ? ' on' : ''}" data-act="pethl" data-v="${esc(n)}" aria-pressed="${n === PETAHL}"><span class="rn">${esc(n)}</span><span class="rb"><i style="width:${(c / mx * 100).toFixed(0)}%"></i></span><b>${c}</b></button>`).join('')}</div>${rank.length > 8 ? `<button type="button" class="lk-more" data-act="rankall">${PRANKALL ? 'Ringkas daftar' : `Lihat semua ${rank.length} provinsi`}</button>` : ''}
-    <p class="muted">${nf(ents.length - pusat.length)} formasi di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}. Klik provinsi di peta atau di daftar untuk menyorotnya.</p>
+    <svg${PV ? ' class="zm"' : ''} viewBox="${vw.x.toFixed(1)} ${vw.y.toFixed(1)} ${vw.w.toFixed(1)} ${vw.h.toFixed(1)}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${hl}${dots}${kbv}${hits}${kbh}</svg>
+    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta)${kabOn ? ' · satu lingkaran = satu kabupaten/kota (makin besar = formasi makin banyak); dot kecil = formasi yang baru diketahui provinsinya' : ' · satu dot = satu formasi'}<span class="phelp"> · warna provinsi makin pekat = formasi terisi makin banyak · ${coarse ? 'ketuk dot dua kali' : 'klik dot'} untuk membuka formasinya</span></p>
+    <div class="prank" role="list" aria-label="Peringkat ${runit} menurut jumlah formasi terisi">${rrows.slice(0, PRANKALL || rrows.length <= 8 ? rrows.length : 8).map(([n, c, lb]) => `<button type="button" role="listitem" class="rk${n === rhl ? ' on' : ''}" data-act="${ract}" data-v="${esc(n)}" aria-pressed="${n === rhl}"><span class="rn" title="${esc(lb)}">${esc(lb)}</span><span class="rb"><i style="width:${(c / rmx * 100).toFixed(0)}%"></i></span><b>${c}</b></button>`).join('')}</div>${rrows.length > 8 ? `<button type="button" class="lk-more" data-act="rankall">${PRANKALL ? 'Ringkas daftar' : `Lihat semua ${rrows.length} ${runit}`}</button>` : ''}
+    <p class="muted">${nf(ents.length - pusat.length)} formasi di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}. Klik provinsi di peta atau di daftar untuk menyorotnya.${kabOn ? ` ${nf(nKabF)} formasi ditempatkan di ${bykab.size} kabupaten/kota; ${nf(ents.length - pusat.length - nKabF)} formasi baru diketahui provinsinya.` : ''}</p>
+    ${det}
     ${pusat.length ? `<p class="muted">${nf(pusat.length)} formasi (${nalPusat} alumni) tidak tampil di peta karena lokasinya belum tercantum di data.</p>` : ''}</div>`;
   petaWire(el.querySelector('svg'));
 }
@@ -655,8 +682,11 @@ window.addEventListener('hashchange', route);
 
 /* ---------- zoom tabel (Daftar Alumni & Rekap Plot): tombol − / slider / + menempel di pojok kanan bawah kotak tabel, diingat per tab ---------- */
 let CUR = 'alumni';
-const ZOOM = { alumni: 100, rekap: 100 }, ZSEL = { alumni: '#alumni .tw', rekap: '#rkp' };
-try { const z = JSON.parse(localStorage.getItem('cpns-zoom') || '{}'); ['alumni', 'rekap'].forEach(t => { if (z[t] >= 50 && z[t] <= 150) ZOOM[t] = z[t]; }); } catch (e) {}
+// Bawaan: Daftar Alumni & Rekap Plot di HP (layar <= 640px) mulai di 70%, di PC tetap 100%. Pilihan yang pernah diatur pengguna tetap didahulukan.
+const ZDEF = window.matchMedia('(max-width:640px)').matches ? 70 : 100;
+const ZOOM = { alumni: ZDEF, rekap: ZDEF }, ZSEL = { alumni: '#alumni .tw', rekap: '#rkp' };
+const ZSAVED = {};   // hanya tab yang pernah diubah pengguna yang disimpan, supaya bawaan 70% (HP) tidak terbawa ke PC
+try { const z = JSON.parse(localStorage.getItem('cpns-zoom') || '{}'); ['alumni', 'rekap'].forEach(t => { if (z[t] >= 50 && z[t] <= 150) ZOOM[t] = ZSAVED[t] = z[t]; }); } catch (e) {}
 const zc = document.createElement('div');
 zc.id = 'zoom'; zc.hidden = true;
 zc.innerHTML = '<button type="button" data-z="-10" aria-label="Perkecil" title="Perkecil">−</button><input type="range" id="zr" min="50" max="150" step="5" aria-label="Zoom tabel"><button type="button" data-z="10" aria-label="Perbesar" title="Perbesar">+</button><button type="button" id="zv" title="Kembalikan ke 100%"></button>';
@@ -672,7 +702,8 @@ function zoomUI() {
 }
 function setZoom(v) {
   ZOOM[CUR] = Math.max(50, Math.min(150, Math.round(v / 5) * 5));
-  try { localStorage.setItem('cpns-zoom', JSON.stringify(ZOOM)); } catch (e) {}
+  ZSAVED[CUR] = ZOOM[CUR];
+  try { localStorage.setItem('cpns-zoom', JSON.stringify(ZSAVED)); } catch (e) {}
   zoomUI();
 }
 zc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setZoom(b.id === 'zv' ? 100 : ZOOM[CUR] + +b.dataset.z); });
@@ -723,7 +754,7 @@ async function petaImage() {
     g.fillStyle = col; g.beginPath(); g.arc(x + 10, y, 10, 0, 7); g.fill();
     g.fillStyle = '#333'; g.fillText(t, x + 30, y); x += 30 + g.measureText(t).width + 40;
   });
-  g.fillStyle = '#666'; g.fillText('satu dot = satu formasi yang terisi', x, y);
+  g.fillStyle = '#666'; g.fillText(PKAB ? 'satu lingkaran = satu kabupaten/kota' : 'satu dot = satu formasi yang terisi', x, y);
   return { dataUrl: cv.toDataURL('image/png'), w: W, h: H };
 }
 async function petaPng() {
@@ -961,9 +992,12 @@ document.addEventListener('click', async e => {
   if (!rm.hidden && !e.target.closest('#rowmenu,[data-act="menu"]')) closeRowMenu();
   const hit = e.target.closest('.peta .pd-hit');
   if (!hit) ptip.dataset.armed = '';
-  else {   // HP: ketukan pertama menampilkan tooltip, ketukan kedua membuka formasi
-    if (matchMedia('(pointer: coarse)').matches && ptip.dataset.armed !== hit.dataset.key) { ptip.dataset.armed = hit.dataset.key; return; }
-    ptip.dataset.armed = ''; ptip.hidden = true; return gotoFormasi(hit.dataset.key);
+  else {   // HP: ketukan pertama menampilkan tooltip, ketukan kedua membuka formasi (atau daftar formasi kabupaten/kota)
+    const id = hit.dataset.key || 'k:' + hit.dataset.kab;
+    if (matchMedia('(pointer: coarse)').matches && ptip.dataset.armed !== id) { ptip.dataset.armed = id; return; }
+    ptip.dataset.armed = ''; ptip.hidden = true;
+    if (hit.dataset.kab) { PKHL = PKHL === hit.dataset.kab ? '' : hit.dataset.kab; return renderPeta(); }
+    return gotoFormasi(hit.dataset.key);
   }
   const pv = e.target.closest('.peta path[data-prov]'); if (pv) { PETAHL = PETAHL === pv.dataset.prov ? '' : pv.dataset.prov; return renderPeta(); }
   const lg = e.target.closest('#logos [data-inst]'); if (lg) return gotoInstansi(lg.dataset.inst);
@@ -994,6 +1028,9 @@ document.addEventListener('click', async e => {
   else if (a === 'preg') petaRegion($('#peta svg'), t.dataset.v);
   else if (a === 'seen') clearFlag(t.closest('tr').dataset.id);
   else if (a === 'rankall') { PRANKALL = !PRANKALL; renderPeta(); }
+  else if (a === 'pkab') { PKAB = t.dataset.v === '1'; PKHL = ''; try { localStorage.setItem('cpns-petakab', PKAB ? '1' : '0'); } catch (x) {} renderPeta(); }
+  else if (a === 'kabhl') { PKHL = PKHL === t.dataset.v ? '' : t.dataset.v; renderPeta(); }
+  else if (a === 'gotof') gotoFormasi(t.dataset.v);
   else if (a === 'pethl') { PETAHL = PETAHL === t.dataset.v ? '' : t.dataset.v; renderPeta(); }
   else if (a === 'clearonly') { F.only = ''; F.limit = 50; renderList(); }
   else if (a === 'petadoc') { PETADOC = t.dataset.v === '1'; try { localStorage.setItem('cpns-petadoc', PETADOC ? '1' : '0'); } catch (x) {} renderPeta(); }

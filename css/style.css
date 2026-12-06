@@ -181,3 +181,12 @@ nav .cnt{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;borde
 #toast[hidden]{display:none}
 #toast button{border:0;background:none;color:#f5b301;font:inherit;font-weight:600;cursor:pointer;padding:2px 4px;white-space:nowrap}
 #toast button[data-ti="x"]{color:#fff;opacity:.7;font-size:1.1rem;line-height:1}
+
+/* Peta tampilan kabupaten/kota: lingkaran per kabupaten, ring sorotan, panel daftar formasi */
+.peta .ptog{margin:2px 0 6px}
+.peta circle.pk{stroke:var(--card);stroke-width:.6;opacity:.88}.peta circle.pk-hl{fill:none;stroke:var(--ac);stroke-width:1.6;pointer-events:none}
+.pkdet{border:1px solid var(--ac);border-radius:8px;background:color-mix(in srgb,var(--ac) 6%,var(--card));padding:8px 10px;margin:8px 0}
+.pkdet .pkh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}.pkdet .pkh .lk{margin-left:auto;border:0;background:none;color:var(--ac);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.pkdet ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.pkdet li button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 6px;border-radius:6px;color:var(--tx);font:inherit;font-size:.8rem;cursor:pointer}.pkdet li button:hover{background:var(--bg)}
+.pkdet .ok{color:var(--ok)}.pkdet .bad{color:var(--bad)}
