@@ -70,6 +70,8 @@ js/instansi/kemlu.js             ← KEMLU: 22 baris (kelompok kualifikasi) di 1
 tools/build_data_kemlu.py      ← pembangkit data Kemlu (PDF scan, ditranskripsi manual dari tabel Bagian II hal. 2-7; total divalidasi terhadap 285 dan per jabatan)
 js/instansi/kkp.js               ← KKP: 468 baris penempatan, 60 jabatan, total 2.132 formasi (2.091 umum Lampiran I + 6 disabilitas + 35 Papua Lampiran III); satker = unit eselon I, unit = unit penempatan di bawahnya; syarat wajib tambahan (BST/ANKAPIN/ATKAPIN, STR, TOEFL/IELTS) ada di kolom syarat tiap kualifikasi; jenis: Fungsional / Pelaksana / Awak Kapal Negara
 tools/build_data_kkp.py        ← skrip ekstraksi Lampiran I & III KKP langsung dari PDF (pdfplumber; nama jabatan dibaca dari posisi kata + garis tabel karena sel No/Jabatan digabung lintas halaman); jalankan: python3 tools/build_data_kkp.py <KKP.pdf>; total divalidasi terhadap 452 baris (= jumlah penanda "Tidak Dapat" di PDF), 60 jabatan berurutan, 2.091/6/35
+js/instansi/ma.js               ← MAHKAMAH AGUNG: 18 jabatan, total 4.430 formasi (4.321 umum + 89 disabilitas + 20 Papua); penempatan "Mahkamah Agung dan Badan Peradilan di bawahnya" (rincian satker ada di Lampiran I yang belum dimuat); syarat IPK/TOEFL/usia/tinggi badan ada di kolom syarat tiap kualifikasi
+tools/build_data_ma.py         ← pembangkit data MA (diketik manual dari tabel Bab II pengumuman 34/SEK/PENG.KP1.1.2/XI/2026; total divalidasi terhadap 4.430 dan per jabatan)
 ```
 
 ## Menambah instansi baru

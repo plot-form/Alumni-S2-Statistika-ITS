@@ -59,8 +59,8 @@ function init() {
     });
   });
   const opt = (id, arr) => $(id).insertAdjacentHTML('beforeend', arr.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''));
-  opt('#finst', CPNS.data.map(d => [d.meta.id, d.meta.singkatan]));
-  opt('#fjenis', [...new Set(ALL.map(f => f.jenis))].map(j => [j, j]));
+  opt('#finst', CPNS.data.map(d => [d.meta.id, d.meta.singkatan]).sort((x, y) => x[1].localeCompare(y[1], 'id', { sensitivity: 'base', numeric: true })));
+  opt('#fjenis', [...new Set(ALL.map(f => f.jenis))].sort((x, y) => String(x).localeCompare(String(y), 'id', { sensitivity: 'base', numeric: true })).map(j => [j, j]));
   opt('#fjenjang', JENJANG.map(j => [j, j]));
   opt('#fjalur', Object.entries(JALUR));
   S.rows.forEach(r => { fixInst(r); if (r.key && !BY[r.key]) r.key = ''; });
@@ -73,7 +73,7 @@ function init() {
 // Logo semua instansi (1 baris, rata tengah). File logo: img/logo/<id>.png (atau .svg); jika belum ada, tampil singkatan.
 function renderLogos() {
   const box = $('#logos'); if (!box) return;
-  box.innerHTML = CPNS.data.map(d => `<button type=\"button\" class=\"lg\" data-inst=\"${esc(d.meta.id)}\" title=\"Lihat formasi ${esc(d.meta.nama)}\" aria-label=\"Lihat formasi ${esc(d.meta.singkatan)}\"><img src=\"img/logo/${esc(d.meta.id)}.png\" alt=\"${esc(d.meta.singkatan)}\" data-s=\"${esc(d.meta.singkatan)}\"></button>`).join('');
+  box.innerHTML = [...CPNS.data].sort((x, y) => x.meta.singkatan.localeCompare(y.meta.singkatan, 'id', { sensitivity: 'base', numeric: true })).map(d => `<button type=\"button\" class=\"lg\" data-inst=\"${esc(d.meta.id)}\" title=\"Lihat formasi ${esc(d.meta.nama)}\" aria-label=\"Lihat formasi ${esc(d.meta.singkatan)}\"><img src=\"img/logo/${esc(d.meta.id)}.png\" alt=\"${esc(d.meta.singkatan)}\" data-s=\"${esc(d.meta.singkatan)}\"></button>`).join('');
   $$('#logos img').forEach(im => im.addEventListener('error', () => {
     if (!im.dataset.svg) { im.dataset.svg = 1; im.src = im.src.replace(/\.png$/, '.svg'); }
     else im.replaceWith(Object.assign(document.createElement('b'), { textContent: im.dataset.s }));
