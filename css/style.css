@@ -190,3 +190,8 @@ nav .cnt{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;borde
 .pkdet ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .pkdet li button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 6px;border-radius:6px;color:var(--tx);font:inherit;font-size:.8rem;cursor:pointer}.pkdet li button:hover{background:var(--bg)}
 .pkdet .ok{color:var(--ok)}.pkdet .bad{color:var(--bad)}
+.peta .kb{fill:var(--bg);stroke:var(--bd);stroke-width:.5px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.peta .kb.on.l1{fill:color-mix(in srgb,var(--ac) 20%,var(--card))}.peta .kb.on.l2{fill:color-mix(in srgb,var(--ac) 34%,var(--card))}
+.peta .kb.on.l3{fill:color-mix(in srgb,var(--ac) 50%,var(--card))}.peta .kb.on.l4{fill:color-mix(in srgb,var(--ac) 68%,var(--card))}
+.peta .kb[data-kab]{cursor:pointer}.peta .kb[data-kab]:hover{stroke:var(--ac);stroke-width:1px}
+.peta .pvo{fill:none;stroke:var(--mu);stroke-opacity:.7;stroke-width:.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}

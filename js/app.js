@@ -566,15 +566,28 @@ function renderPeta() {
   const dd = PETA.prov.map(p => (by.get(p.n) || []).filter(it => !hasPt(it)).map((it, i) => dot(p, it, i)));
   // lingkaran kabupaten/kota: yang besar digambar dulu supaya yang kecil tetap bisa diklik
   let kbv = '', kbh = '';
+  const tips = new Map();
   if (kabOn) [...bykab].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1)).forEach(([k, L]) => {
     const [x, y] = KABTITIK[k], n = L.length, nb = L.filter(it => it.bad).length, nal = new Set(L.flatMap(it => it.rs.map(pn))).size, np = L.filter(it => it.pst).length;
-    const r = Math.min(10, 3.2 + Math.sqrt(n) * 1.5), cls = nb ? 'pd-bad' : np === n ? 'pd-pusat' : 'pd-ok';
+    const r = Math.min(4.5, 1.8 + Math.sqrt(n) * 0.65), cls = nb ? 'pd-bad' : np === n ? 'pd-pusat' : 'pd-ok';
     const dim = (PKHL && k !== PKHL) || (PETAHL && KABUPATEN[k] !== PETAHL) ? ' dim' : '';
     const tip = `<b>${esc(kabName(k))}</b> <span class="muted">${esc(KABUPATEN[k])}</span><br>${n} formasi terisi · ${nal} alumni${nb ? `<br><span class="bad">${ICON.warn} ${nb} formasi melebihi kuota</span>` : ''}${np ? `<br><span class="muted">${np} unit pusat - lokasi diasumsikan di Jakarta</span>` : ''}<br><span class="muted">${coarse ? 'Ketuk lagi' : 'Klik'} untuk melihat daftar formasinya</span>`;
+    tips.set(k, tip);
     if (k === PKHL) kbv += `<circle cx="${x}" cy="${y}" r="${((r + 3) / sc).toFixed(2)}" data-r0="${r + 3}" class="pk-hl"></circle>`;
     kbv += `<circle cx="${x}" cy="${y}" r="${(r / sc).toFixed(2)}" data-r0="${r}" class="${cls} pk${dim}"></circle>`;
     kbh += `<circle cx="${x}" cy="${y}" r="${((r + 2.5) / sc).toFixed(2)}" data-r0="${r + 2.5}" class="pd-hit" data-kab="${esc(k)}" data-tip="${esc(tip)}"></circle>`;
   });
+  // tampilan kabupaten/kota: batas kabupaten diwarnai menurut jumlah formasi, batas provinsi digambar sebagai garis di atasnya
+  let kbp = '', kbo = '';
+  if (kabOn && typeof PETAKAB !== 'undefined') {
+    const mk = Math.max(...[...bykab.values()].map(L => L.length), 1);
+    kbp = PETAKAB.map(g => {
+      const L = bykab.get(g.k), lv = L ? (mk <= 1 ? 1 : Math.ceil(4 * L.length / mk)) : 0;
+      const tp = L ? tips.get(g.k) : `<b>${esc(kabName(g.k))}</b> <span class="muted">${esc(g.p)}</span><br><span class="muted">Belum ada formasi terisi</span>`;
+      return `<path d="${g.d}" class="kb${lv ? ' on l' + lv : ''}"${L ? ` data-kab="${esc(g.k)}"` : ''} data-tip="${esc(tp)}"></path>`;
+    }).join('') + PETA.prov.map(p => `<path d="${p.d}" class="pvo"></path>`).join('');
+    kbo = PKHL ? PETAKAB.filter(g => g.k === PKHL).map(g => `<path d="${g.d}" class="pv-hl"></path>`).join('') : '';
+  }
   const dots = dd.map(a => a.map(o => o.v).join('')).join(''), hits = dd.map(a => a.map(o => o.h).join('')).join('');
   const rank = [...by].map(([n, L]) => [n, L.length]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   // baris peringkat: [id, jumlah, label]; di tampilan kabupaten/kota yang diperingkat adalah kabupaten/kota
@@ -590,8 +603,8 @@ function renderPeta() {
     <div class="ptog seg" role="group" aria-label="Tampilan peta"><span>Tampilan:</span><button type="button" data-act="pkab" data-v="0" aria-pressed="${!kabOn}"${kabOn ? '' : ' class="on"'}>Provinsi</button><button type="button" data-act="pkab" data-v="1" aria-pressed="${kabOn}"${kabOn ? ' class="on"' : ''}>Kabupaten/Kota</button></div>
     <div class="pboxes">${box(rank.length, 'provinsi')}${kabOn ? box(bykab.size, 'kabupaten/kota') : ''}${box(ents.length, 'formasi')}${box(nAl, 'alumni')}${box(nBad, 'melebihi kuota', nBad ? 'warn' : '')}</div>
     <div class="ptools"><div class="pz" role="group" aria-label="Zoom peta"><button type="button" data-act="pz" data-v="in" title="Perbesar" aria-label="Perbesar">+</button><button type="button" data-act="pz" data-v="out" title="Perkecil" aria-label="Perkecil">−</button><button type="button" data-act="pz" data-v="reset"${PV ? '' : ' disabled'}>Reset</button></div><div class="pregs" role="group" aria-label="Zoom ke wilayah">${['', ...Object.keys(REG)].map(n => `<button type="button" class="preg${n === PREG ? ' on' : ''}" data-act="preg" data-v="${esc(n)}" aria-pressed="${n === PREG}">${n || 'Semua'}</button>`).join('')}</div><span class="muted phint">${coarse ? 'Cubit/seret saat diperbesar' : 'Ctrl + scroll untuk zoom, seret untuk menggeser'}</span></div>
-    <svg${PV ? ' class="zm"' : ''} viewBox="${vw.x.toFixed(1)} ${vw.y.toFixed(1)} ${vw.w.toFixed(1)} ${vw.h.toFixed(1)}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${paths}${hl}${dots}${kbv}${hits}${kbh}</svg>
-    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta)${kabOn ? ' · satu lingkaran = satu kabupaten/kota (makin besar = formasi makin banyak); dot kecil = formasi yang baru diketahui provinsinya' : ' · satu dot = satu formasi'}<span class="phelp"> · warna provinsi makin pekat = formasi terisi makin banyak · ${coarse ? 'ketuk dot dua kali' : 'klik dot'} untuk membuka formasinya</span></p>
+    <svg${PV ? ' class="zm"' : ''} viewBox="${vw.x.toFixed(1)} ${vw.y.toFixed(1)} ${vw.w.toFixed(1)} ${vw.h.toFixed(1)}" role="img" aria-label="Peta provinsi Indonesia dengan dot formasi yang terisi alumni">${kbp || paths}${hl}${kbo}${dots}${kbv}${hits}${kbh}</svg>
+    <p class="muted"><span class="lg pd-ok"></span> dalam kuota <span class="lg pd-bad"></span> melebihi kuota <span class="lg pd-pusat"></span> unit pusat (ditempatkan di Jakarta)${kabOn ? ' · warna kabupaten/kota makin pekat = formasi makin banyak; lingkaran = satu kabupaten/kota (hijau/merah = status kuota); dot kecil = formasi yang baru diketahui provinsinya' : ' · satu dot = satu formasi'}<span class="phelp"> · warna provinsi makin pekat = formasi terisi makin banyak · ${coarse ? 'ketuk dot dua kali' : 'klik dot'} untuk membuka formasinya</span></p>
     <div class="prank" role="list" aria-label="Peringkat ${runit} menurut jumlah formasi terisi">${rrows.slice(0, PRANKALL || rrows.length <= 8 ? rrows.length : 8).map(([n, c, lb]) => `<button type="button" role="listitem" class="rk${n === rhl ? ' on' : ''}" data-act="${ract}" data-v="${esc(n)}" aria-pressed="${n === rhl}"><span class="rn" title="${esc(lb)}">${esc(lb)}</span><span class="rb"><i style="width:${(c / rmx * 100).toFixed(0)}%"></i></span><b>${c}</b></button>`).join('')}</div>${rrows.length > 8 ? `<button type="button" class="lk-more" data-act="rankall">${PRANKALL ? 'Ringkas daftar' : `Lihat semua ${rrows.length} ${runit}`}</button>` : ''}
     <p class="muted">${nf(ents.length - pusat.length)} formasi di ${rank.length} provinsi${nPst ? ` (termasuk ${nf(nPst)} unit pusat yang diasumsikan di Jakarta)` : ''}. Klik provinsi di peta atau di daftar untuk menyorotnya.${kabOn ? ` ${nf(nKabF)} formasi ditempatkan di ${bykab.size} kabupaten/kota; ${nf(ents.length - pusat.length - nKabF)} formasi baru diketahui provinsinya.` : ''}</p>
     ${det}
@@ -754,7 +767,7 @@ async function petaImage() {
     g.fillStyle = col; g.beginPath(); g.arc(x + 10, y, 10, 0, 7); g.fill();
     g.fillStyle = '#333'; g.fillText(t, x + 30, y); x += 30 + g.measureText(t).width + 40;
   });
-  g.fillStyle = '#666'; g.fillText(PKAB ? 'satu lingkaran = satu kabupaten/kota' : 'satu dot = satu formasi yang terisi', x, y);
+  g.fillStyle = '#666'; g.fillText(PKAB ? 'warna pekat = formasi lebih banyak, lingkaran = satu kabupaten/kota' : 'satu dot = satu formasi yang terisi', x, y);
   return { dataUrl: cv.toDataURL('image/png'), w: W, h: H };
 }
 async function petaPng() {
@@ -999,6 +1012,7 @@ document.addEventListener('click', async e => {
     if (hit.dataset.kab) { PKHL = PKHL === hit.dataset.kab ? '' : hit.dataset.kab; return renderPeta(); }
     return gotoFormasi(hit.dataset.key);
   }
+  const kb = e.target.closest('.peta path[data-kab]'); if (kb) { PKHL = PKHL === kb.dataset.kab ? '' : kb.dataset.kab; return renderPeta(); }
   const pv = e.target.closest('.peta path[data-prov]'); if (pv) { PETAHL = PETAHL === pv.dataset.prov ? '' : pv.dataset.prov; return renderPeta(); }
   const lg = e.target.closest('#logos [data-inst]'); if (lg) return gotoInstansi(lg.dataset.inst);
   const go = e.target.closest('[data-go]'); if (go) return gotoRow(go.dataset.go);
