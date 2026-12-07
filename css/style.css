@@ -195,3 +195,4 @@ nav .cnt{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;borde
 .peta .kb.on.l3{fill:color-mix(in srgb,var(--ac) 50%,var(--card))}.peta .kb.on.l4{fill:color-mix(in srgb,var(--ac) 68%,var(--card))}
 .peta .kb[data-kab]{cursor:pointer}.peta .kb[data-kab]:hover{stroke:var(--ac);stroke-width:1px}
 .peta .pvo{fill:none;stroke:var(--mu);stroke-opacity:.7;stroke-width:.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+.peta svg.ic{width:1.1em;height:1.1em;display:inline-block;vertical-align:-.2em;touch-action:auto}
