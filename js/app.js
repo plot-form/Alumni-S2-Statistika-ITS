@@ -182,7 +182,22 @@ function rekapEntries() {
   S.rows.filter(r => BY[r.key]).forEach(r => (g[r.key] = g[r.key] || []).push(r));
   const over = ([k, rs]) => Object.keys(JALUR).some(j => dn(rs.filter(r => r.jalur === JALUR[j])) > (BY[k].kuota[j] || 0));
   const V = (e, k) => { const f = BY[e[0]]; return k === 'jabatan' ? f.jabatan : k === 'inst' ? f.inst.singkatan : k === 'place' ? f.place : k === 'alumni' ? dn(e[1]) : k === 'kuota' ? f.total : k === 'status' ? (over(e) ? 1 : 0) : ''; };
-  return sortBy(Object.entries(g), 'rekap', V);
+  return nestPilihan(sortBy(Object.entries(g), 'rekap', V));
+}
+/* Pilihan ke-2, 3, ... seorang alumni ditaruh tepat di bawah baris formasi pilihan pertamanya (seperti di Daftar Alumni),
+   bukan tersebar mengikuti urutan sortir. Baris pilihan lanjutan diberi tanda "↳ Pilihan N" di kolom Alumni. */
+function nestPilihan(ents) {
+  const by = {}; S.rows.forEach(r => (by[pn(r)] = by[pn(r)] || []).push(r));
+  const lead = new Map(), fol = new Map();   // kunci formasi -> kunci formasi pilihan pertama; kunci formasi -> daftar pilihan lanjutannya
+  Object.values(by).forEach(rs => {
+    const ks = [...new Set(rs.filter(r => BY[r.key]).map(r => r.key))];
+    ks.slice(1).forEach(k => { if (!lead.has(k) && k !== ks[0]) lead.set(k, ks[0]); if (!fol.has(ks[0])) fol.set(ks[0], []); if (!fol.get(ks[0]).includes(k)) fol.get(ks[0]).push(k); });
+  });
+  const M = new Map(ents.map(e => [e[0], e])), done = new Set(), out = [];
+  const put = k => { if (done.has(k) || !M.has(k)) return; done.add(k); out.push(M.get(k)); (fol.get(k) || []).forEach(put); };
+  ents.forEach(([k]) => { if (lead.has(k) && !done.has(lead.get(k)) && M.has(lead.get(k))) return; put(k); });   // pilihan lanjutan menunggu baris pilihan pertamanya
+  ents.forEach(([k]) => put(k));   // sisa (mis. saling menunjuk) tetap ditampilkan
+  return out;
 }
 function sortBar(t, opts) {
   return `<div class="sortbar"><label>Urutkan <select data-sort="${t}" data-f="k"><option value="">Urutan input</option>${opts.map(([v, l]) => `<option value="${v}"${SORT[t].k === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -396,7 +411,7 @@ function renderRekap() {
     const f = BY[k];
     const bad = Object.keys(JALUR).some(j => dn(rs.filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0));
     return `<tr><td><b>${esc(f.jabatan)}</b><br><span class="muted">${esc(f.inst.singkatan)} · No. ${f.id}</span></td><td>${esc(f.place)}</td>
-    <td>${rs.map(r => `${esc(r.nama)} <span class="muted">(${esc(r.jalur)}${r.kual ? ', ' + esc(r.kual) : ''})</span>`).join('<br>')}</td>
+    <td>${rs.map(r => { const i = grp(r).indexOf(r); return `${esc(r.nama)} <span class="muted">(${esc(r.jalur)}${r.kual ? ', ' + esc(r.kual) : ''})</span>${i > 0 ? ` <span class="pil">↳ Pilihan ${i + 1}</span>` : ''}`; }).join('<br>')}</td>
     <td>${Object.entries(f.kuota).map(([j, n]) => `${JALUR[j]}: ${n}`).join('<br>')}</td>
     <td class="${bad ? 'bad' : 'ok'}">${bad ? ICON.warn + ' Melebihi kuota' : ICON.done + ' Dalam kuota'}</td></tr>`;
   });
