@@ -196,3 +196,17 @@ nav .cnt{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;borde
 .peta .kb[data-kab]{cursor:pointer}.peta .kb[data-kab]:hover{stroke:var(--ac);stroke-width:1px}
 .peta .pvo{fill:none;stroke:var(--mu);stroke-opacity:.7;stroke-width:.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 .peta svg.ic{width:1.1em;height:1.1em;display:inline-block;vertical-align:-.2em;touch-action:auto}
+
+/* Peta: baris Tampilan + wilayah (1 baris, bisa digeser kiri-kanan), tombol zoom di tengah */
+.peta .ptog-row{display:flex;flex-wrap:nowrap;align-items:center;gap:6px 14px;margin:2px 0 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.peta .ptog-row::-webkit-scrollbar{display:none}
+.peta .ptog-row .ptog{margin:0;flex:none;white-space:nowrap}.peta .ptog-row .seg span{white-space:nowrap}
+.peta .ptog-row .pregs{flex-wrap:nowrap;flex:none}.peta .ptog-row .preg{white-space:nowrap;flex:none}
+.peta .ptools{justify-content:center}
+.peta .ptools .phint{margin:0;flex-basis:100%;text-align:center;font-size:.75rem}
+@media(max-width:640px){.peta .ptools{overflow:visible}.peta .ptools .pz{flex:none}}
+
+/* Peta: judul rata tengah, "Tambah ke dokumen" di kiri tepat di bawah judul (di atas Tampilan) */
+.peta .peta-h{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;margin-bottom:6px}
+.peta .peta-h h3{text-align:center}
+.peta .peta-h .seg{align-self:flex-start}
