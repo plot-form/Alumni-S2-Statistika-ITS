@@ -210,3 +210,13 @@ nav .cnt{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;borde
 .peta .peta-h{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;margin-bottom:6px}
 .peta .peta-h h3{text-align:center}
 .peta .peta-h .seg{align-self:flex-start}
+
+/* Keterangan zoom: satu baris di sebelah kanan tombol Reset */
+.peta .ptools{flex-wrap:nowrap}
+.peta .ptools .phint{flex:0 1 auto;flex-basis:auto;text-align:left;white-space:nowrap}
+
+/* Kotak angka peta di layar lebar: selalu 1 baris penuh, jumlah kolom mengikuti jumlah kotak (4 di Provinsi, 5 di Kabupaten/Kota) */
+@media(min-width:641px){.peta .pboxes{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
+
+/* HP: kotak angka peta 3 kolom per baris */
+@media(max-width:640px){.peta .pboxes{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}.peta .pbox{min-width:0;flex-wrap:wrap;gap:0 5px;padding:3px 6px}.peta .pbox span{font-size:.7rem}}
