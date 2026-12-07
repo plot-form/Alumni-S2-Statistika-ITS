@@ -381,23 +381,31 @@ function warnings() {
 let WOPEN = null;   // null = otomatis (terbuka jika ada konflik); true/false = pilihan pengguna
 document.addEventListener('click', e => { const sm = e.target.closest('details.warn > summary'); if (sm) WOPEN = !sm.parentElement.open; });
 function renderWarn() {
-  const W = warnings(), by = l => W.filter(w => w.lvl === l);
+  const W = warnings();
   BADIDS.clear();
   W.forEach(w => { if (w.lvl === 'bad') w.ids.forEach(i => BADIDS.add(i)); });
-  const nb = by('bad').length, nw = by('warn').length, ni = by('info').length;
-  let h = '';
-  if (W.length) {
+  // Daftar Alumni dan Rekap Plot menampilkan peringatan yang sama
+  const build = (list) => {
+    const by = l => list.filter(w => w.lvl === l);
+    const nb = by('bad').length, nw = by('warn').length, ni = by('info').length;
+    if (!list.length) return '';
     const sum = [nb && `<span class="t-bad">${ICON.warn} ${nb} konflik</span>`, nw && `<span class="t-wr">${nw} peringatan</span>`, ni && `<span class="muted">${ni} info</span>`].filter(Boolean).join(' · ');
     const tg = { bad: ['t-bad', 'Konflik'], warn: ['t-wr', 'Cek'], info: ['t-in', 'Info'] };
     const all = [...by('bad'), ...by('warn'), ...by('info')], MAXW = 40;
     const li = all.slice(0, MAXW).map(w => `<li><span class="tg ${tg[w.lvl][0]}">${tg[w.lvl][1]}</span><span>${w.t} <button type="button" class="lk" data-go="${esc(w.ids[0])}">lihat baris</button></span></li>`).join('') + (all.length > MAXW ? `<li class="muted">… dan ${nf(all.length - MAXW)} lainnya (selesaikan yang di atas dulu)</li>` : '');
-    h = `<details class="warn ${nb ? 'w-bad' : nw ? 'w-mid' : ''}"${(WOPEN === null ? nb > 0 : WOPEN) ? ' open' : ''}><summary>${sum}</summary><ul>${li}</ul></details>`;
-  }
-  if (h === renderWarn.last) return;   // isi sama: jangan gambar ulang (tombol yang sedang diklik tidak ikut diganti)
-  renderWarn.last = h;
-  ['#warnA', '#warnR'].forEach(id => { const el = $(id); if (el) el.innerHTML = h; });
+    return `<details class="warn ${nb ? 'w-bad' : nw ? 'w-mid' : ''}"${(WOPEN === null ? nb > 0 : WOPEN) ? ' open' : ''}><summary>${sum}</summary><ul>${li}</ul></details>`;
+  };
+  const hA = build(W), hR = hA;
+  const key = hA + '\u0000' + hR;
+  if (key === renderWarn.last) return;   // isi sama: jangan gambar ulang (tombol yang sedang diklik tidak ikut diganti)
+  renderWarn.last = key;
+  const a = $('#warnA'), r = $('#warnR'); if (a) a.innerHTML = hA; if (r) r.innerHTML = hR;
 }
 function gotoRow(id) {
+  if (CUR === 'rekap') {   // dari Rekap Plot: lompat ke baris formasinya di rekap, jangan pindah tab
+    const r = S.rows.find(x => x.id === id), tr = r && [...$$('#rkp tr[data-key]')].find(x => x.dataset.key === r.key);
+    if (tr) { tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash'); return; }
+  }
   tab('alumni');
   const tr = $(`#tb tr[data-id="${id}"]`);
   if (!tr) return;
@@ -410,7 +418,7 @@ function renderRekap() {
   const rows = rekapEntries().map(([k, rs]) => {
     const f = BY[k];
     const bad = Object.keys(JALUR).some(j => dn(rs.filter(r => r.jalur === JALUR[j])) > (f.kuota[j] || 0));
-    return `<tr><td><b>${esc(f.jabatan)}</b><br><span class="muted">${esc(f.inst.singkatan)} · No. ${f.id}</span></td><td>${esc(f.place)}</td>
+    return `<tr data-key="${esc(k)}"><td><b>${esc(f.jabatan)}</b><br><span class="muted">${esc(f.inst.singkatan)} · No. ${f.id}</span></td><td>${esc(f.place)}</td>
     <td>${rs.map(r => { const i = grp(r).indexOf(r); return `${esc(r.nama)} <span class="muted">(${esc(r.jalur)}${r.kual ? ', ' + esc(r.kual) : ''})</span>${i > 0 ? ` <span class="pil">↳ Pilihan ${i + 1}</span>` : ''}`; }).join('<br>')}</td>
     <td>${Object.entries(f.kuota).map(([j, n]) => `${JALUR[j]}: ${n}`).join('<br>')}</td>
     <td class="${bad ? 'bad' : 'ok'}">${bad ? ICON.warn + ' Melebihi kuota' : ICON.done + ' Dalam kuota'}</td></tr>`;
