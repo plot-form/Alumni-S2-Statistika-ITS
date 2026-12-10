@@ -160,8 +160,8 @@ function renderTable() {
   $('#tb').innerHTML = alumniGroups().map(g => g.map((r, i) => rowHtml(r, i, g.length)).join('')).join('') || '<tr><td colspan="8" class="empty">Belum ada alumni. Ketik nama di atas lalu Enter.</td></tr>';
 }
 /* ---------- urutan (Daftar Alumni & Rekap Plot): kriteria + arah naik/turun, diingat di browser ---------- */
-const SORT = { alumni: { k: '', d: 'asc' }, rekap: { k: '', d: 'asc' } };
-try { const x = JSON.parse(localStorage.getItem('cpns-sort') || '{}'); ['alumni', 'rekap'].forEach(t => { if (x[t]) SORT[t] = { k: x[t].k || '', d: x[t].d === 'desc' ? 'desc' : 'asc' }; }); } catch (e) {}
+const SORT = { alumni: { k: '', d: 'desc' }, rekap: { k: '', d: 'asc' } };   // Daftar Alumni: bawaan turun (alumni terbaru di atas)
+try { const x = JSON.parse(localStorage.getItem('cpns-sort') || '{}'); ['alumni', 'rekap'].forEach(t => { if (x[t]) SORT[t] = { k: x[t].k || '', d: x[t].d === 'desc' || x[t].d === 'asc' ? x[t].d : SORT[t].d }; }); } catch (e) {}
 const cmpV = (a, b, d) => {   // nilai kosong selalu di akhir, apa pun arahnya
   const e = v => v === '' || v == null;
   if (e(a) && e(b)) return 0; if (e(a)) return 1; if (e(b)) return -1;
